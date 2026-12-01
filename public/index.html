@@ -16,7 +16,7 @@
   header { background: var(--panel); border-bottom: 1px solid var(--line); padding: 12px 24px; display: flex; align-items: center; gap: 20px; position: sticky; top: 0; z-index: 5; }
   header h1 { font-size: 17px; margin: 0; letter-spacing: -.01em; }
   header h1 span { color: var(--brand); }
-  nav { display: flex; gap: 6px; }
+  nav { display: flex; gap: 14px; } /* mismo espacio entre todos los botones; deja lugar al globo rojo */
   /* Botones de sección: todos con fondo; el seleccionado en verde sólido */
   nav button { background: #e9ece6; border: 1px solid #d6dbd3; padding: 8px 14px; border-radius: 8px; font: inherit; color: #3f4743; cursor: pointer; transition: background .15s, color .15s; }
   nav button:hover { background: #dde2d9; }
@@ -203,8 +203,7 @@
   @media (max-width: 860px) { .octable .opc { display: none; } }
   /* ─── Globo rojo con las órdenes de compra por aceptar ─── */
   nav button { position: relative; }
-  nav button[data-v="ordenes"] { margin-right: 16px; }
-  .cuenta { position: absolute; top: -9px; right: -17px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px;
+  .cuenta { position: absolute; top: -9px; right: -10px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px;
     background: #e0312b; color: #fff; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.28);
     font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; pointer-events: none; }
   .cuenta[hidden] { display: none; }
