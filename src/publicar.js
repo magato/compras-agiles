@@ -45,6 +45,7 @@ function publicar() {
       regionId: c.regionId, region: c.region, montoCLP: c.montoCLP,
       fechaPublicacion: c.fechaPublicacion, fechaCierre: c.fechaCierre,
       sectores: c.sectores, convocatoria: c.convocatoria, documentos: c.documentos, url: c.url,
+      ofertas: c.ofertas,
       texto: d ? `${d.descripcion.slice(0, 300)} ${d.productos.map((p) => p.nombre).join(' ')}`.trim() : '',
       det: !!d,
       ...(vetada ? { vetada } : {}),
