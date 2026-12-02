@@ -42,7 +42,7 @@ function crear(i, publicadaHace = (i % 4) * 864e5) {
     fechas: { fecha_publicacion: isoZ(pub), fecha_cierre: local(cierre), fecha_ultimo_cambio: isoZ(pub), fecha_cancelacion: null },
     montos: { moneda: 'CLP', monto_disponible: i % 5 === 4 ? 0 : (i + 1) * 180000, monto_disponible_clp: i % 5 === 4 ? 0 : (i + 1) * 180000 },
     institucion: { organismo_comprador: org, rut: '61.000.000-0', unidad_compra: 'Abastecimiento', region, nombre_region: null },
-    resumen: { total_ofertas_recibidas: 0 },
+    resumen: { total_ofertas_recibidas: i % 6 },
     links: { detalle: `/v2/compra-agil/${codigo}` },
     _cat: cod,
   };
