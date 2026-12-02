@@ -52,6 +52,7 @@
   .summary { display: flex; align-items: center; gap: 16px; padding: 12px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
   .summary b { font-size: 18px; }
   .summary .sp { flex: 1; }
+  .summary .check { margin-top: 0; cursor: pointer; user-select: none; }
   .card { display: grid; grid-template-columns: 1fr auto; gap: 16px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
   .card:hover { background: #fafbf9; }
   .card h3 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
@@ -285,7 +286,8 @@
       <div><b id="total">–</b> <span class="meta">Compras Ágiles abiertas</span></div>
       <div class="meta" id="montoTot"></div>
       <div class="sp"></div>
-      <select id="orden" style="width:auto">
+      <label class="check" title="Oculta las Compras Ágiles que cierran en menos de 30 minutos (no alcanzaría a cotizar)"><input type="checkbox" id="omitir30"> Omitir las que cierran en menos de 30 min</label>
+      <select id="orden" style="width:auto" aria-label="Ordenar por">
         <option value="cierre_asc">Cierran antes</option>
         <option value="pub_desc">Más recientes</option>
         <option value="monto_desc">Mayor presupuesto</option>
@@ -576,6 +578,7 @@ const camposFecha = ['pubDesde', 'pubHasta', 'cierreDesde', 'cierreHasta'];
 function guardarFiltros() {
   const p = {}; for (const c of campos) if (!camposFecha.includes(c)) p[c] = $('#' + c).value;
   p.sector = [...selSectores]; p.sinMonto = $('#sinMonto').checked; p.excluirSalud = excluirSalud; p.excluirVetadas = excluirVetadas;
+  p.omitir30 = $('#omitir30').checked;
   almacen.set('ca-filtros', JSON.stringify(p), true);
 }
 function restaurarFiltros() {
@@ -584,6 +587,7 @@ function restaurarFiltros() {
   selSectores = new Set(p.sector || []); $('#sinMonto').checked = p.sinMonto !== false;
   excluirSalud = p.excluirSalud === true; pintarExcluirSalud();
   excluirVetadas = p.excluirVetadas === true; pintarExcluirVetadas();
+  $('#omitir30').checked = p.omitir30 === true;
   camposFecha.forEach((c) => setFecha(c, '', false));
   if (!$('#orden').value) $('#orden').value = 'cierre_asc';
 }
@@ -595,8 +599,12 @@ function filtrarCompras() {
   const [pa, pb] = rango('pubDesde', 'pubHasta', 'avisoPub'), [ca, cb] = rango('cierreDesde', 'cierreHasta', 'avisoCierre');
   const pD = d(pa), pH = d(pb, true), cD = d(ca), cH = d(cb, true);
   const region = f.region ? Number(f.region) : null, ahora = horaChile();
+  // Límite "ahora + 30 min" en hora de Chile, mismo formato que fechaCierre (AAAA-MM-DDTHH:mm:ss)
+  const limite30 = $('#omitir30').checked
+    ? new Date(Date.now() + 30 * 6e4).toLocaleString('sv-SE', { timeZone: 'America/Santiago' }).replace(' ', 'T') : null;
   const out = COMPRAS.filter((c) => {
     if (c.fechaCierre && c.fechaCierre < ahora) return false;
+    if (limite30 && c.fechaCierre && c.fechaCierre < limite30) return false;
     if (excluirSalud && c.sectores.includes('salud')) return false;
     if (excluirVetadas && PALABRAS_VETADAS.length && c.vetada) return false;
     if (selSectores.size && !c.sectores.some((s) => selSectores.has(s))) return false;
@@ -624,7 +632,7 @@ function filtrarCompras() {
 }
 let tC;
 const buscarLuego = () => { clearTimeout(tC); tC = setTimeout(() => { page = 1; buscar(); }, 150); };
-document.querySelectorAll('#filtros input:not(.fecha-txt), #filtros select, #orden').forEach((el) => el.addEventListener('input', buscarLuego));
+document.querySelectorAll('#filtros input:not(.fecha-txt), #filtros select, #orden, #omitir30').forEach((el) => el.addEventListener('input', buscarLuego));
 document.querySelectorAll('.quick[data-target]').forEach((q) => q.onclick = (e) => {
   const d = e.target.dataset.d; if (d == null) return;
   const [ini, fin] = q.dataset.target === 'pub' ? ['pubDesde', 'pubHasta'] : ['cierreDesde', 'cierreHasta'];
@@ -653,6 +661,7 @@ function activosCompras() {
   if (f('excluir')) it.push({ txt: `Excluye: ${f('excluir')}`, quitar: () => { $('#excluir').value = ''; buscarLuego(); } });
   if (excluirSalud) it.push({ txt: 'Sin Salud', ex: true, quitar: () => { excluirSalud = false; pintarExcluirSalud(); buscarLuego(); } });
   if (excluirVetadas && PALABRAS_VETADAS.length) it.push({ txt: 'Sin palabras vetadas', ex: true, quitar: () => { excluirVetadas = false; pintarExcluirVetadas(); buscarLuego(); } });
+  if ($('#omitir30').checked) it.push({ txt: 'Sin las que cierran en < 30 min', ex: true, quitar: () => { $('#omitir30').checked = false; buscarLuego(); } });
   if (selSectores.size) it.push({ txt: `Sector: ${[...selSectores].map((x) => nombre[x] || x).join(', ')}`, quitar: () => { selSectores.clear(); ddSector.pintar(); buscarLuego(); } });
   if (f('pubDesde') || f('pubHasta')) it.push({ txt: `Publicada ${textoRango(...rango('pubDesde', 'pubHasta', 'avisoPub'))}`, quitar: () => { setFecha('pubDesde', '', false); setFecha('pubHasta', '', false); buscarLuego(); } });
   if (f('cierreDesde') || f('cierreHasta')) it.push({ txt: `Cierra ${textoRango(...rango('cierreDesde', 'cierreHasta', 'avisoCierre'))}`, quitar: () => { setFecha('cierreDesde', '', false); setFecha('cierreHasta', '', false); buscarLuego(); } });
@@ -1174,6 +1183,12 @@ async function abrirApp() {
     try { if (await hayDatosNuevos()) await recargar('Datos actualizados'); } catch {}
   };
   setInterval(revisarNuevos, 2 * 60e3);
+  // Con "Omitir las que cierran en menos de 30 min" marcado, cada minuto saca del listado las que van entrando en esa ventana
+  // (solo se vuelve a dibujar si cambió algo, para no cerrar un detalle abierto sin motivo)
+  setInterval(() => {
+    if (!LLAVE || document.hidden || !$('#omitir30').checked || !resCompras) return;
+    if (filtrarCompras().length !== resCompras.length) buscar();
+  }, 60e3);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) revisarNuevos(); });
 })();
 }
