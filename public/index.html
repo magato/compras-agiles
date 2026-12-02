@@ -299,6 +299,8 @@
         <option value="pub_desc">Más recientes</option>
         <option value="monto_desc">Mayor presupuesto</option>
         <option value="monto_asc">Menor presupuesto</option>
+        <option value="ofertas_desc">Más cotizaciones</option>
+        <option value="ofertas_asc">Menos cotizaciones</option>
       </select>
       <button class="btn" id="csv">Exportar CSV</button>
     </div>
@@ -634,6 +636,9 @@ function filtrarCompras() {
     pub_desc: (a, b) => (b.fechaPublicacion || '').localeCompare(a.fechaPublicacion || ''),
     monto_desc: (a, b) => (b.montoCLP ?? -1) - (a.montoCLP ?? -1),
     monto_asc: (a, b) => (a.montoCLP ?? Infinity) - (b.montoCLP ?? Infinity),
+    // Las que no traen el dato de cotizaciones van al final; los empates, por cierre más próximo
+    ofertas_desc: (a, b) => (b.ofertas ?? -1) - (a.ofertas ?? -1) || (a.fechaCierre || '9').localeCompare(b.fechaCierre || '9'),
+    ofertas_asc: (a, b) => (a.ofertas ?? Infinity) - (b.ofertas ?? Infinity) || (a.fechaCierre || '9').localeCompare(b.fechaCierre || '9'),
   }[f.orden] || ((a, b) => (a.fechaCierre || '9').localeCompare(b.fechaCierre || '9'));
   return out.sort(orden);
 }
