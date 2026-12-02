@@ -14,8 +14,13 @@ const { notificarOC } = require('./notify');
 const ESTADOS_AVISO = new Set(['4', '5', '6', '12', '13', '14', '15']);
 // Estados que ya no cambian: no hace falta volver a consultarlos
 const ESTADOS_FINALES = new Set(['9', '12']);
+// Estados que cambian pronto (la OC espera que el proveedor la acepte): se revisan en cada ejecución
+const ESTADOS_PENDIENTES = new Set(['4', '5']);
 const MAX_DETALLES_HISTORIAL = 60; // por ejecución
 const MAX_SEGUIMIENTO = 15; // por ejecución
+const MAX_SEGUIMIENTO_RAPIDA = 6; // por ejecución rápida (solo OCs pendientes de aceptar)
+const MIN_PENDIENTE = 4 * 60e3; // una OC pendiente se vuelve a consultar si pasaron más de 4 min
+const MIN_OTRAS = 6 * 3600e3; // las demás no finales, cada 6 horas
 
 async function codigoProveedor() {
   const db = store.db;
@@ -96,6 +101,24 @@ async function traer(cod, resumen, previo) {
   return oc;
 }
 
+// Vuelve a consultar una OC ya conocida y actualiza su estado conservando los datos del aviso
+async function refrescar(o) {
+  const d = await api.orden(o.codigo);
+  const db = store.db;
+  if (d) {
+    const nueva = { ...normalizarOC(d, { Codigo: o.codigo }, o), aviso: o.aviso, intentos: o.intentos, detalleAviso: o.detalleAviso };
+    if (nueva.codigoEstado !== o.codigoEstado) console.log(`[oc] ${o.codigo}: ${o.estado || o.codigoEstado} → ${nueva.estado || nueva.codigoEstado}`);
+    db.ordenes[o.codigo] = nueva;
+  } else o.consultada = new Date().toISOString();
+}
+
+const debeRefrescar = (o, ahora = Date.now()) => {
+  if (!o.codigo || ESTADOS_FINALES.has(o.codigoEstado)) return false;
+  if (!o.consultada) return true;
+  const espera = ESTADOS_PENDIENTES.has(o.codigoEstado) ? MIN_PENDIENTE : MIN_OTRAS;
+  return ahora - new Date(o.consultada).getTime() > espera;
+};
+
 async function recientes(codigo) {
   const db = store.db;
   const ahora = new Date();
@@ -108,8 +131,13 @@ async function recientes(codigo) {
     const previo = db.ordenes[cod];
     const reintentar = previo && previo.aviso === 'error' && (previo.intentos || 0) < 5;
     if (previo && !esRegistroMinimo(previo) && !reintentar) {
-      // Ya conocida: si el listado muestra otro estado, se marca para volver a consultarla
-      if (resumen.CodigoEstado != null && String(resumen.CodigoEstado) !== previo.codigoEstado) previo.consultada = null;
+      // Ya conocida: si el listado muestra otro estado, o sigue pendiente de aceptar,
+      // se vuelve a consultar ahora mismo (también en la actualización rápida)
+      const cambio = resumen.CodigoEstado != null && String(resumen.CodigoEstado) !== previo.codigoEstado;
+      if (cambio) previo.consultada = null;
+      if (cambio || (ESTADOS_PENDIENTES.has(previo.codigoEstado) && debeRefrescar(previo))) {
+        try { await refrescar(previo); } catch (e) { if (e.codigo === 'tiempo') throw e; console.warn(`[oc] ${cod}: ${e.message}`); }
+      }
       continue;
     }
     const oc = await traer(cod, resumen, previo);
@@ -172,19 +200,18 @@ async function historial(codigo) {
   if (h.completo) h.error = null;
 }
 
-// Vuelve a consultar OCs que todavía pueden cambiar (enviadas, aceptadas, en recepción…)
-async function seguimiento() {
+// Vuelve a consultar OCs que todavía pueden cambiar (enviadas, aceptadas, en recepción…).
+// Las pendientes de aceptar van primero y se revisan cada pocos minutos; las demás cada 6 h.
+// En la actualización rápida solo se revisan las pendientes de aceptar.
+async function seguimiento({ rapida = false } = {}) {
   const db = store.db;
-  const hace6h = new Date(Date.now() - 6 * 3600e3).toISOString();
+  const ahora = Date.now();
+  const prioridad = (o) => (ESTADOS_PENDIENTES.has(o.codigoEstado) ? 0 : 1);
   const pendientes = Object.values(db.ordenes)
-    .filter((o) => o.codigo && !ESTADOS_FINALES.has(o.codigoEstado) && (!o.consultada || o.consultada < hace6h))
-    .sort((a, b) => (a.consultada || '').localeCompare(b.consultada || ''))
-    .slice(0, MAX_SEGUIMIENTO);
-  for (const o of pendientes) {
-    const d = await api.orden(o.codigo);
-    if (d) db.ordenes[o.codigo] = { ...normalizarOC(d, { Codigo: o.codigo }, o), aviso: o.aviso, intentos: o.intentos, detalleAviso: o.detalleAviso };
-    else o.consultada = new Date().toISOString();
-  }
+    .filter((o) => debeRefrescar(o, ahora) && (!rapida || ESTADOS_PENDIENTES.has(o.codigoEstado) || !o.consultada))
+    .sort((a, b) => prioridad(a) - prioridad(b) || (a.consultada || '').localeCompare(b.consultada || ''))
+    .slice(0, rapida ? MAX_SEGUIMIENTO_RAPIDA : MAX_SEGUIMIENTO);
+  for (const o of pendientes) await refrescar(o);
 }
 
 let corriendo = false;
@@ -199,9 +226,9 @@ async function revisar({ rapida = false } = {}) {
     store.save(true);
     db.ultimaRevisionOC = new Date().toISOString();
     db.errorOC = null;
-    if (!rapida) try {
-      await seguimiento();
-      await historial(codigo);
+    try {
+      await seguimiento({ rapida });
+      if (!rapida) await historial(codigo);
     } catch (e) {
       console.warn('[oc] historial/seguimiento:', e.message); // no afecta los avisos
     }
