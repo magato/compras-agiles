@@ -738,7 +738,7 @@ function buscar() {
   $('#lista').innerHTML = items.length ? items.map((c) => `
     <article class="card">
       <div>
-        <h3><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.nombre)}</a>${c.ofertas != null ? ` <span class="nofertas" title="Cotizaciones recibidas hasta la última actualización">(${Number(c.ofertas)})</span>` : ''}</h3>
+        <h3>${c.ofertas != null ? `<span class="nofertas" title="Cotizaciones recibidas hasta la última actualización">(${Number(c.ofertas)})</span> ` : ''}<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.nombre)}</a></h3>
         <div class="meta">${esc(c.codigo)} · ${esc(c.organismo)}${c.region ? ' · ' + esc(c.region) : ''}</div>
         <div class="tags">
           ${c.sectores.map((s) => `<span class="tag s">${esc(nombreSector[s] || s)}</span>`).join('')}
