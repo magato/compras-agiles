@@ -148,8 +148,13 @@
   .aviso-fecha:empty { display: none; }
   /* Barra de resumen + filtros activos: queda fija bajo el encabezado al hacer scroll.
      --alto-header lo calcula el script (el encabezado cambia de alto en pantallas angostas). */
-  .barra-fija { position: sticky; top: var(--alto-header, 58px); z-index: 4; background: var(--panel); border-radius: var(--radius) var(--radius) 0 0; }
-  .barra-fija.pegada { border-radius: 0; box-shadow: 0 4px 8px -4px rgba(0,0,0,.14); }
+  /* Queda a 20 px del encabezado (el mismo margen gris que tiene arriba la página, más el borde del panel), para que esa
+     franja no se achique al hacer scroll. Al quedar pegada: ::before pinta la franja gris por
+     encima de la lista que pasa por debajo, y ::after dibuja el borde redondeado superior. */
+  .barra-fija { position: sticky; top: calc(var(--alto-header, 58px) + 21px); z-index: 4; background: var(--panel); border-radius: var(--radius) var(--radius) 0 0; }
+  .barra-fija.pegada { box-shadow: 0 4px 8px -4px rgba(0,0,0,.14); }
+  .barra-fija.pegada::before { content: ''; position: absolute; z-index: -1; left: -2px; right: -2px; top: -22px; height: calc(22px + var(--radius)); background: var(--bg); pointer-events: none; }
+  .barra-fija.pegada::after { content: ''; position: absolute; left: -1px; right: -1px; top: -1px; height: calc(var(--radius) + 2px); border: 1px solid var(--line); border-bottom: 0; border-radius: var(--radius) var(--radius) 0 0; pointer-events: none; }
   /* En teléfonos la barra ocuparía casi media pantalla junto al encabezado: ahí no queda fija */
   @media (max-width: 600px) { .barra-fija { position: static; } }
   /* Filtros activos */
@@ -1221,11 +1226,11 @@ async function abrirApp() {
 (() => {
   const header = document.querySelector('header');
   const raiz = document.documentElement;
-  const medir = () => raiz.style.setProperty('--alto-header', (header ? header.offsetHeight : 0) + 'px');
+  const medir = () => raiz.style.setProperty('--alto-header', (header ? header.getBoundingClientRect().height : 0) + 'px');
   const marcar = () => {
-    const tope = header ? header.offsetHeight : 0;
+    const tope = header ? header.getBoundingClientRect().height : 0;
     document.querySelectorAll('.barra-fija').forEach((b) => {
-      b.classList.toggle('pegada', b.offsetParent !== null && b.getBoundingClientRect().top <= tope + 0.5 && scrollY > 0);
+      b.classList.toggle('pegada', b.offsetParent !== null && b.getBoundingClientRect().top <= tope + 21.5 && scrollY > 0);
     });
   };
   medir(); marcar();
