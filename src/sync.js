@@ -120,14 +120,25 @@ async function completa() {
   db.ultimoCambio = inicio;
 }
 
+// La API v2 interpreta cambio_desde / cambio_hasta como HORA DE CHILE y no considera la zona
+// horaria: si se le manda la hora UTC (ej. 19:30Z), la lee como 19:30 de Chile, una ventana
+// futura, y responde 0 resultados (así la incremental nunca traía nada). Por eso se manda la
+// hora de Chile sin zona: "AAAA-MM-DDTHH:mm:ss". (Sus fecha_ultimo_cambio también vienen en
+// hora de Chile aunque terminen en "Z".)
+function horaChileApi(fecha) {
+  return new Date(fecha).toLocaleString('sv-SE', { timeZone: 'America/Santiago' }).replace(' ', 'T');
+}
+
 async function incremental() {
   const db = store.db;
   const inicio = new Date().toISOString();
-  const desde = new Date(new Date(db.ultimoCambio).getTime() - 5 * 60e3).toISOString().replace(/\.\d+Z$/, 'Z');
+  // 5 minutos de traslape con la ventana anterior, para no perder cambios en el borde
+  const desde = horaChileApi(new Date(db.ultimoCambio).getTime() - 5 * 60e3);
   Object.assign(estado, { tipo: 'incremental', paginas: 0, paginasTotal: 0, errores: 0, mensaje: 'Buscando cambios recientes…' });
   // Sin filtro de estado: así también se entera de las que cerraron o se cancelaron
-  const n = await paginar({ cambio_desde: desde, cambio_hasta: inicio.replace(/\.\d+Z$/, 'Z') }, guardarItem);
+  const n = await paginar({ cambio_desde: desde, cambio_hasta: horaChileApi(inicio) }, guardarItem);
   db.ultimoCambio = inicio;
+  estado.cambios = n;
   return n;
 }
 
@@ -184,7 +195,8 @@ async function sincronizar({ forzarCompleta = false, rapida = false } = {}) {
     db.ultimaSync = new Date().toISOString();
     store.save(true);
     if (!rapida) await enriquecer();
-    estado.mensaje = `Listo: ${Object.keys(db.compras).length} Compras Ágiles abiertas en la base.`;
+    estado.mensaje = `Listo: ${Object.keys(db.compras).length} Compras Ágiles abiertas en la base.` +
+      (estado.tipo === 'incremental' ? ` ${estado.cambios || 0} cambios desde la ejecución anterior.` : '');
   } catch (e) {
     estado.mensaje = e.codigo === 'tiempo'
       ? `Actualización parcial (${Object.keys(db.compras).length} Compras Ágiles en la base); lo pendiente sigue en la próxima ejecución.`
@@ -197,4 +209,4 @@ async function sincronizar({ forzarCompleta = false, rapida = false } = {}) {
   return estado;
 }
 
-module.exports = { sincronizar, cargarDetalle, estado, REGIONES };
+module.exports = { sincronizar, cargarDetalle, estado, REGIONES, horaChileApi };
