@@ -1,0 +1,19 @@
+# Diagnóstico temporal (rama diag-incremental). No guarda estado ni publica el sitio.
+name: Diagnóstico incremental
+on:
+  push:
+    branches: [diag-incremental]
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node diag/incremental.js
+        env:
+          MP_TICKET: ${{ secrets.MP_TICKET }}
