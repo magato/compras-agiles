@@ -146,6 +146,12 @@
   .fecha-nat { position: absolute; right: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
   .aviso-fecha { color: var(--warn); font-size: 12px; margin-top: 4px; }
   .aviso-fecha:empty { display: none; }
+  /* Barra de resumen + filtros activos: queda fija bajo el encabezado al hacer scroll.
+     --alto-header lo calcula el script (el encabezado cambia de alto en pantallas angostas). */
+  .barra-fija { position: sticky; top: var(--alto-header, 58px); z-index: 4; background: var(--panel); border-radius: var(--radius) var(--radius) 0 0; }
+  .barra-fija.pegada { border-radius: 0; box-shadow: 0 4px 8px -4px rgba(0,0,0,.14); }
+  /* En teléfonos la barra ocuparía casi media pantalla junto al encabezado: ahí no queda fija */
+  @media (max-width: 600px) { .barra-fija { position: static; } }
   /* Filtros activos */
   .activos { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: #fbfcfa; }
   .activos:empty { display: none; }
@@ -289,6 +295,7 @@
   </aside>
 
   <section class="panel">
+    <div class="barra-fija">
     <div class="summary">
       <div><b id="total">–</b> <span class="meta">Compras Ágiles abiertas</span></div>
       <div class="meta" id="montoTot"></div>
@@ -305,6 +312,7 @@
       <button class="btn" id="csv">Exportar CSV</button>
     </div>
     <div class="activos" id="activos"></div>
+    </div>
     <div id="lista"></div>
     <div class="pager" id="pager"></div>
   </section>
@@ -333,6 +341,7 @@
 
   <section class="panel">
     <div class="kpis" id="oKpis"></div>
+    <div class="barra-fija">
     <div class="summary">
       <div><b id="oTotal">–</b> <span class="meta">órdenes de compra</span></div>
       <div class="meta" id="oHistorial"></div>
@@ -347,6 +356,7 @@
       <button class="btn" id="oCsv">Exportar CSV</button>
     </div>
     <div class="activos" id="oActivos"></div>
+    </div>
     <div class="tabla-scroll"><table class="octable">
       <thead><tr><th id="oColFecha">Envío</th><th>Orden de compra</th><th class="opc">Comprador</th><th>Estado</th><th class="num">Monto</th></tr></thead>
       <tbody id="oLista"></tbody>
@@ -1204,6 +1214,25 @@ async function abrirApp() {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) revisarNuevos(); });
 })();
 }
+</script>
+<script>
+// Barra de resumen fija: la ubica justo bajo el encabezado (que cambia de alto en pantallas
+// angostas) y le agrega una sombra cuando queda "pegada" arriba mientras se hace scroll.
+(() => {
+  const header = document.querySelector('header');
+  const raiz = document.documentElement;
+  const medir = () => raiz.style.setProperty('--alto-header', (header ? header.offsetHeight : 0) + 'px');
+  const marcar = () => {
+    const tope = header ? header.offsetHeight : 0;
+    document.querySelectorAll('.barra-fija').forEach((b) => {
+      b.classList.toggle('pegada', b.offsetParent !== null && b.getBoundingClientRect().top <= tope + 0.5 && scrollY > 0);
+    });
+  };
+  medir(); marcar();
+  if (header && 'ResizeObserver' in window) new ResizeObserver(() => { medir(); marcar(); }).observe(header);
+  addEventListener('resize', () => { medir(); marcar(); });
+  addEventListener('scroll', marcar, { passive: true });
+})();
 </script>
 </body>
 </html>
