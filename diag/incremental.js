@@ -11,7 +11,7 @@ const ahora = new Date(), hace3h = new Date(Date.now() - 3 * 3600e3);
 
 async function probar(nombre, params) {
   const url = new URL(base + '/v2/compra-agil');
-  for (const [k, v] of Object.entries({ tamano_pagina: 5, numero_pagina: 1, ...params })) url.searchParams.set(k, v);
+  for (const [k, v] of Object.entries({ tamano_pagina: 10, numero_pagina: 1, ...params })) url.searchParams.set(k, v);
   try {
     const res = await fetch(url, { headers: { ticket, accept: 'application/json' }, signal: AbortSignal.timeout(60000) });
     const txt = await res.text(); let j = null; try { j = JSON.parse(txt); } catch {}
@@ -37,6 +37,5 @@ async function probar(nombre, params) {
   await probar('E · hora de Chile con T', { cambio_desde: chile(hace3h).replace(' ', 'T'), cambio_hasta: chile(ahora).replace(' ', 'T') });
   await probar('F · solo fecha (AAAA-MM-DD)', { cambio_desde: iso(hace3h).slice(0, 10) });
   await probar('G · publicadas, orden por publicación', { estado: 'publicada', ordenar_por: 'FechaPublicacion' });
-  await probar('H · publicadas, orden por publicación desc', { estado: 'publicada', ordenar_por: 'FechaPublicacion', orden: 'desc' });
   await probar('I · publicadas, región 13', { estado: 'publicada', region: 13, ordenar_por: 'FechaPublicacion' });
 })();
