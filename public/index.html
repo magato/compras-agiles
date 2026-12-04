@@ -33,7 +33,8 @@
   button.primary:hover { background: #095a31; }
   main { display: grid; grid-template-columns: 300px 1fr; gap: 20px; padding: 20px 24px; max-width: 1400px; margin: 0 auto; }
   .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
-  aside.panel { padding: 16px; align-self: start; position: sticky; top: 76px; max-height: calc(100vh - 96px); overflow: auto; }
+  /* Se fija a la misma altura en que parte (encabezado + 20 px), así no se mueve al empezar el scroll */
+  aside.panel { padding: 16px; align-self: start; position: sticky; top: calc(var(--alto-header, 63px) + 20px); max-height: calc(100vh - var(--alto-header, 63px) - 40px); overflow: auto; }
   .f { margin-bottom: 16px; }
   .f > label, .f > .lbl { display: block; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 6px; }
   input[type=text], input[type=number], input[type=date], select { width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 7px; font: inherit; background: #fff; color: var(--ink); }
@@ -152,9 +153,11 @@
      franja no se achique al hacer scroll. Al quedar pegada: ::before pinta la franja gris por
      encima de la lista que pasa por debajo, y ::after dibuja el borde redondeado superior. */
   .barra-fija { position: sticky; top: calc(var(--alto-header, 58px) + 21px); z-index: 4; background: var(--panel); border-radius: var(--radius) var(--radius) 0 0; }
-  .barra-fija.pegada { box-shadow: 0 4px 8px -4px rgba(0,0,0,.14); }
+  /* Pegada: ::before = franja gris (incluye las esquinas); ::after = fondo blanco con borde redondeado,
+     pintado encima de la franja (ambos detrás del contenido de la barra). */
+  .barra-fija.pegada { background: transparent; box-shadow: 0 4px 8px -4px rgba(0,0,0,.14); }
   .barra-fija.pegada::before { content: ''; position: absolute; z-index: -1; left: -2px; right: -2px; top: -22px; height: calc(22px + var(--radius)); background: var(--bg); pointer-events: none; }
-  .barra-fija.pegada::after { content: ''; position: absolute; left: -1px; right: -1px; top: -1px; height: calc(var(--radius) + 2px); border: 1px solid var(--line); border-bottom: 0; border-radius: var(--radius) var(--radius) 0 0; pointer-events: none; }
+  .barra-fija.pegada::after { content: ''; position: absolute; z-index: -1; left: -1px; right: -1px; top: -1px; bottom: 0; background: var(--panel); border: 1px solid var(--line); border-bottom: 0; border-radius: var(--radius) var(--radius) 0 0; pointer-events: none; }
   /* En teléfonos la barra ocuparía casi media pantalla junto al encabezado: ahí no queda fija */
   @media (max-width: 600px) { .barra-fija { position: static; } }
   /* Filtros activos */
