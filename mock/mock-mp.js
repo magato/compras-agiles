@@ -87,8 +87,11 @@ app.get('/v2/compra-agil', (req, res) => {
   let l = Object.values(compras);
   if (q.estado) { const e = q.estado.split(','); l = l.filter((c) => e.includes(c.estado.codigo)); }
   if (q.region) { const r = String(q.region).split(',').map(Number); l = l.filter((c) => r.includes(c.institucion.region)); }
-  if (q.cambio_desde) l = l.filter((c) => c.fechas.fecha_ultimo_cambio >= q.cambio_desde);
-  if (q.cambio_hasta) l = l.filter((c) => c.fechas.fecha_ultimo_cambio <= q.cambio_hasta);
+  // Como la API real: cambio_desde / cambio_hasta se leen como hora de Chile, ignorando la zona
+  const chile = (v) => new Date(v).toLocaleString('sv-SE', { timeZone: 'America/Santiago' }).replace(' ', 'T');
+  const sinZona = (v) => String(v).replace(' ', 'T').replace(/(\.\d+)?(Z|[+-]\d{2}:?\d{2})$/, '').slice(0, 19);
+  if (q.cambio_desde) l = l.filter((c) => chile(c.fechas.fecha_ultimo_cambio) >= sinZona(q.cambio_desde));
+  if (q.cambio_hasta) l = l.filter((c) => chile(c.fechas.fecha_ultimo_cambio) <= sinZona(q.cambio_hasta));
   const tam = Math.min(50, Number(q.tamano_pagina) || 15), num = Number(q.numero_pagina) || 1;
   const items = l.slice((num - 1) * tam, num * tam).map(({ _cat, ...c }) => c);
   res.json(ok({ items, paginacion: { total_paginas: Math.max(1, Math.ceil(l.length / tam)), numero_pagina: num, tamano_pagina: tam, total_resultados: l.length } }));
