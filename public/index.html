@@ -104,6 +104,10 @@
   a.ir.visitada:hover { background: #5b21b6; }
   .linkbtn { background: none; border: 0; padding: 0; color: var(--brand); font: inherit; font-size: 13px; cursor: pointer; }
   .linkbtn:hover { text-decoration: underline; }
+  /* Botón Compartir (WhatsApp u otra app del celular) */
+  .sharebtn { display: inline-flex; align-items: center; gap: 5px; background: none; border: 1px solid #25d366; color: #128c4b; font: inherit; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 6px; cursor: pointer; }
+  .sharebtn:hover { background: #effcf4; }
+  .sharebtn svg { width: 15px; height: 15px; fill: currentColor; }
   .det { grid-column: 1 / -1; background: #fafbf9; border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; font-size: 13px; }
   .det p { margin: 0 0 10px; white-space: pre-line; }
   .det table th, .det table td { padding: 6px 8px; font-size: 13px; }
@@ -743,6 +747,38 @@ function marcarVisitada(a) {
   a.classList.add('visitada');
   a.title = 'Ya la visitaste · Abrir en Compra Ágil de Mercado Público';
 }
+// ─── Compartir una Compra Ágil ───
+// Se comparte el link público de la ficha en Mercado Público (no el de este sitio, que pide clave).
+const ICONO_WA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3z"/></svg>';
+const fechaHoraCL = (s) => {
+  if (!s) return null;
+  const p = Object.fromEntries(new Intl.DateTimeFormat('es-CL', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(s)).map((x) => [x.type, x.value]));
+  return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}`;
+};
+function textoCompartir(c) {
+  return [
+    `🛒 *Compra Ágil ${c.codigo}*`,
+    c.nombre,
+    `Organismo: ${c.organismo}${c.region ? ' · ' + c.region : ''}`,
+    `Presupuesto: ${c.montoCLP != null ? clp(c.montoCLP) : 'no informado'}${c.fechaCierre ? ' · Cierra: ' + fechaHoraCL(c.fechaCierre) : ''}`,
+  ].filter(Boolean).join('\n');
+}
+async function compartirCompra(c) {
+  if (!c) return;
+  const texto = textoCompartir(c), url = c.url;
+  // En el celular: menú nativo de compartir (WhatsApp, Telegram, correo...). En el computador: WhatsApp directo.
+  const movil = window.matchMedia('(pointer: coarse)').matches;
+  if (movil && navigator.share) {
+    try { await navigator.share({ title: `Compra Ágil ${c.codigo}`, text: texto, url }); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  const w = window.open('https://wa.me/?text=' + encodeURIComponent(texto + '\n' + url), '_blank');
+  if (w) w.opener = null;
+  else {
+    try { await navigator.clipboard.writeText(texto + '\n' + url); toast('No se pudo abrir WhatsApp. El mensaje quedó copiado para pegarlo.'); }
+    catch { toast('No se pudo abrir WhatsApp.'); }
+  }
+}
 function buscar() {
   guardarFiltros();
   const res = resCompras = filtrarCompras();
@@ -764,7 +800,7 @@ function buscar() {
           <span class="tag">Publicada ${fmtFecha(c.fechaPublicacion)}</span>
           ${c.documentos ? `<span class="tag">${c.documentos} adjunto${c.documentos > 1 ? 's' : ''}</span>` : ''}
         </div>
-        <div class="acc"><a class="ir${visitadas[c.codigo] ? ' visitada' : ''}" data-ir="${esc(c.codigo)}" href="https://compra-agil.mercadopublico.cl/resumen-cotizacion/${encodeURIComponent(c.codigo)}" target="_blank" rel="noopener" title="${visitadas[c.codigo] ? 'Ya la visitaste · ' : ''}Abrir en Compra Ágil de Mercado Público">IR</a><button class="linkbtn" data-cod="${esc(c.codigo)}">Ver detalle</button></div>
+        <div class="acc"><a class="ir${visitadas[c.codigo] ? ' visitada' : ''}" data-ir="${esc(c.codigo)}" href="https://compra-agil.mercadopublico.cl/resumen-cotizacion/${encodeURIComponent(c.codigo)}" target="_blank" rel="noopener" title="${visitadas[c.codigo] ? 'Ya la visitaste · ' : ''}Abrir en Compra Ágil de Mercado Público">IR</a><button class="sharebtn" data-share="${esc(c.codigo)}" title="Compartir por WhatsApp u otra app">${ICONO_WA}Compartir</button><button class="linkbtn" data-cod="${esc(c.codigo)}">Ver detalle</button></div>
       </div>
       <div class="right">
         ${c.montoCLP != null ? `<div class="monto">${clp(c.montoCLP)}</div>` : '<div class="monto na">Monto no informado</div>'}
@@ -775,6 +811,8 @@ function buscar() {
   document.querySelectorAll('.linkbtn[data-cod]').forEach((b) => b.onclick = () => verDetalle(b, b.dataset.cod));
   // Clic normal o con la rueda del mouse (abrir en pestaña nueva) marca la compra como visitada
   document.querySelectorAll('a.ir[data-ir]').forEach((a) => { a.onclick = a.onauxclick = () => marcarVisitada(a); });
+  const porCodigo = new Map(items.map((c) => [c.codigo, c]));
+  document.querySelectorAll('.sharebtn[data-share]').forEach((b) => b.onclick = () => compartirCompra(porCodigo.get(b.dataset.share)));
   paginador($('#pager'), res.length, page, (p) => { page = p; buscar(); });
 }
 
