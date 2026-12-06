@@ -755,12 +755,25 @@ const fechaHoraCL = (s) => {
   const p = Object.fromEntries(new Intl.DateTimeFormat('es-CL', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(s)).map((x) => [x.type, x.value]));
   return `${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}`;
 };
+// "CIERRA EN 1 HORA Y 24 MINUTOS", "CIERRA EN 2 DÍAS Y 3 HORAS", "YA CERRÓ"
+function cierraEn(f) {
+  if (!f) return null;
+  const ms = new Date(f) - new Date();
+  if (!(ms > 0)) return 'YA CERRÓ';
+  const min = Math.floor(ms / 6e4);
+  const d = Math.floor(min / 1440), h = Math.floor((min % 1440) / 60), m = min % 60;
+  const u = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+  const partes = d ? [u(d, 'DÍA', 'DÍAS'), h && u(h, 'HORA', 'HORAS')] : [h && u(h, 'HORA', 'HORAS'), m && u(m, 'MINUTO', 'MINUTOS')];
+  const t = partes.filter(Boolean);
+  return 'CIERRA EN ' + (t.length ? t.join(' Y ') : 'MENOS DE 1 MINUTO');
+}
 function textoCompartir(c) {
   return [
     `🛒 *Compra Ágil ${c.codigo}*`,
     c.nombre,
     `Organismo: ${c.organismo}${c.region ? ' · ' + c.region : ''}`,
     `Presupuesto: ${c.montoCLP != null ? clp(c.montoCLP) : 'no informado'}${c.fechaCierre ? ' · Cierra: ' + fechaHoraCL(c.fechaCierre) : ''}`,
+    c.fechaCierre && `*${cierraEn(c.fechaCierre)}*`,
   ].filter(Boolean).join('\n');
 }
 async function compartirCompra(c) {
