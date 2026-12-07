@@ -91,7 +91,7 @@ function normalizarDetalle(d) {
     fechaCierre: f.fecha_cierre ? String(f.fecha_cierre).replace(' ', 'T').slice(0, 19) : null,
     descripcion: String(d.descripcion || '').slice(0, 3000),
     productos: (d.productos_solicitados || []).map((p) => ({ nombre: p.nombre || '', descripcion: p.descripcion || '', cantidad: p.cantidad, unidad: p.unidad_medida || '' })),
-    documentos: (d.documentos || []).map((x) => x.nombre).filter(Boolean),
+    documentos: api.documentosDe(d),
     entrega: { direccion: (d.entrega && d.entrega.direccion_entrega) || '', plazoDias: d.entrega ? d.entrega.plazo_entrega_dias ?? null : null },
     ofertas: num(d.resumen && d.resumen.total_ofertas_recibidas) ?? (proveedores.length || null),
     ordenCompra: oc.codigo_orden_compra || d.id_orden_compra || oc.id_orden_compra || null,

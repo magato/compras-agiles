@@ -112,8 +112,18 @@ function fechaMP(date = new Date()) {
   return `${g('day')}${g('month')}${g('year')}`;
 }
 
+// Adjuntos de una Compra Ágil (API v2): nombre y, si la API lo entrega, enlace de descarga
+function documentosDe(d) {
+  return ((d && d.documentos) || []).map((x) => {
+    if (typeof x === 'string') return { nombre: x };
+    const url = [x.url, x.url_descarga, x.link, x.ruta, x.href].find((u) => /^https:\/\/\S+$/i.test(String(u || '')));
+    return { nombre: String(x.nombre || x.nombre_archivo || '').trim(), ...(url ? { url: String(url) } : {}) };
+  }).filter((x) => x.nombre);
+}
+
 module.exports = {
   MPError,
+  documentosDe,
   fechaMP,
   detener: () => { detenido = true; },
   consumoEjecucion: () => ({ ...consumo }),

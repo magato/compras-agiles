@@ -47,6 +47,7 @@ function publicar() {
       regionId: c.regionId, region: c.region, montoCLP: c.montoCLP,
       fechaPublicacion: c.fechaPublicacion, fechaCierre: c.fechaCierre,
       sectores: c.sectores, convocatoria: c.convocatoria, documentos: c.documentos, url: c.url,
+      urlPostular: cfg.urlPostular.replace('{codigo}', encodeURIComponent(c.codigo)),
       ofertas: c.ofertas,
       texto: d ? `${d.descripcion.slice(0, 300)} ${d.productos.map((p) => p.nombre).join(' ')}`.trim() : '',
       det: !!d,
@@ -57,7 +58,22 @@ function publicar() {
   const generado = new Date().toISOString();
   escribir('compras.enc', { generado, palabrasVetadas: filtro.palabras, items });
 
-  const ordenes = Object.values(db.ordenes).filter((o) => o.codigo);
+  // Cada OC lleva los adjuntos de la Compra Ágil de origen (si se conoce su detalle) y los
+  // enlaces para aceptarla o rechazarla y para ver/descargar los adjuntos en Mercado Público
+  const urlCon = (plantilla, codigo) => plantilla.replace('{codigo}', encodeURIComponent(codigo));
+  const ordenes = Object.values(db.ordenes).filter((o) => o.codigo).map((o) => {
+    const ca = enviadas.codigoCompraAgil(o);
+    const env = ca && db.enviadas && db.enviadas[ca];
+    const det = ca && db.compras[ca] && db.compras[ca].detalle;
+    const docs = (env && env.info && env.info.documentos) || (det && det.documentos) || null;
+    return {
+      ...o,
+      compraAgilOrigen: ca || '',
+      documentos: docs ? docs.map((x) => (typeof x === 'string' ? { nombre: x } : x)) : null,
+      urlGestion: urlCon(cfg.urlGestionOC, o.codigo),
+      urlAdjuntos: ca ? urlCon(cfg.urlPostular, ca) : o.url,
+    };
+  });
   escribir('ordenes.enc', { generado, proveedor: db.proveedor, historial: db.historialOC, items: ordenes });
 
   const env = enviadas.paraPublicar();
