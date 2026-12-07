@@ -164,7 +164,7 @@ async function cargarDetalle(codigo) {
     })),
     entrega: { direccion: (d.entrega && d.entrega.direccion_entrega) || '', plazoDias: (d.entrega && d.entrega.plazo_entrega_dias) ?? null },
     tipoPresupuesto: (d.presupuesto && d.presupuesto.tipo_presupuesto) || '',
-    documentos: (d.documentos || []).map((x) => x.nombre).filter(Boolean),
+    documentos: api.documentosDe(d),
     cargado: new Date().toISOString(),
   };
   if (db.compras[codigo]) {

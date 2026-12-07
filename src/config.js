@@ -46,6 +46,11 @@ module.exports = {
     // Regiones a revisar (números separados por coma, ej. "9,14"); vacío = todas
     regiones: list(env.ENVIADAS_REGIONES).map(Number).filter((n) => n > 0),
   },
+  // Página de Mercado Público donde se acepta o rechaza una OC ({codigo} se reemplaza).
+  // Por defecto, la ficha de la OC: con la sesión iniciada como proveedor ahí están los botones.
+  urlGestionOC: env.OC_URL_GESTION || 'https://www.mercadopublico.cl/PurchaseOrder/Modules/PO/DetailsPurchaseOrder.aspx?codigoOC={codigo}',
+  // Página de la Compra Ágil para cotizar ("postular") y descargar sus adjuntos
+  urlPostular: env.CA_URL_POSTULAR || 'https://compra-agil.mercadopublico.cl/resumen-cotizacion/{codigo}',
   urlFicha: env.CA_URL_FICHA || 'https://buscador.mercadopublico.cl/ficha?code={codigo}',
   mail: {
     host: env.SMTP_HOST || (env.SMTP_USER && /@gmail\.com$/i.test(env.SMTP_USER) ? 'smtp.gmail.com' : ''),

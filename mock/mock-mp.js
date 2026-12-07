@@ -41,7 +41,7 @@ function crear(i, publicadaHace = (i % 4) * 864e5) {
     codigo, nombre: `${nombre}${i >= base.length ? ' (' + Math.floor(i / base.length) + ')' : ''}`,
     estado: { id_estado: 2, codigo: 'publicada', glosa: 'Publicada' },
     convocatoria: { estado_convocatoria: i % 7 === 0 ? 2 : 1, descripcion: i % 7 === 0 ? 'Segundo llamado' : 'Primer llamado' },
-    documentos: i % 3 === 0 ? [{ id: 1, nombre: 'especificaciones.pdf' }] : [],
+    documentos: i % 3 === 0 ? [{ id: 1, nombre: 'especificaciones.pdf' }, { id: 2, nombre: 'anexo-economico.docx', url: 'https://example.com/anexo-economico.docx' }] : [],
     fechas: { fecha_publicacion: isoZ(pub), fecha_cierre: local(cierre), fecha_ultimo_cambio: isoZ(pub), fecha_cancelacion: null },
     montos: { moneda: 'CLP', monto_disponible: i % 5 === 4 ? 0 : (i + 1) * 180000, monto_disponible_clp: i % 5 === 4 ? 0 : (i + 1) * 180000 },
     institucion: { organismo_comprador: org, rut: '61.000.000-0', unidad_compra: 'Abastecimiento', region, nombre_region: null },

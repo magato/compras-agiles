@@ -29,8 +29,8 @@
   a.btn { text-decoration: none; display: inline-block; }
   button.btn, a.btn { border: 1px solid var(--line); background: var(--panel); padding: 7px 12px; border-radius: 8px; font: inherit; cursor: pointer; color: var(--ink); }
   button.btn:hover, a.btn:hover { border-color: #c8cdc6; }
-  button.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
-  button.primary:hover { background: #095a31; }
+  button.primary, a.btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+  button.primary:hover, a.btn.primary:hover { background: #095a31; }
   main { display: grid; grid-template-columns: 300px 1fr; gap: 20px; padding: 20px 24px; max-width: 1400px; margin: 0 auto; }
   .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
   /* Se fija a la misma altura en que parte (encabezado + 20 px), así no se mueve al empezar el scroll */
@@ -224,6 +224,17 @@
   .est.e-rec { background: #e8f1fb; color: #1d4f8a; }
   .est.e-can { background: var(--danger-soft); color: var(--danger); }
   tr.detfila td { background: #fafbf9; padding: 0; }
+  /* Órdenes por aceptar: botones Aceptar / Rechazar y adjuntos */
+  .oc-acc { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; align-items: center; }
+  button.btn.mini { padding: 3px 10px; font-size: 12px; font-weight: 600; }
+  button.btn.mini.ok { background: var(--brand); border-color: var(--brand); color: #fff; }
+  button.btn.mini.no { color: var(--danger); border-color: #f1c2bd; background: #fff; }
+  .oc-gest { font-size: 12px; color: var(--warn); margin-top: 4px; }
+  .pend-caja { background: var(--warn-soft); border: 1px solid #f3d9b5; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; }
+  .pend-caja b { color: var(--warn); }
+  ul.docs { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 3px; }
+  ul.docs a { color: var(--brand); }
+  #oSoloPend.on { background: var(--warn-soft); border-color: #f3d9b5; color: var(--warn); font-weight: 600; }
   tr.detfila .det { border: 0; border-radius: 0; border-bottom: 1px solid var(--line); }
   .tabla-scroll { overflow-x: auto; }
   @media (max-width: 860px) { .octable .opc { display: none; } }
@@ -460,6 +471,7 @@
       <div><b id="oTotal">–</b> <span class="meta">órdenes de compra</span></div>
       <div class="meta" id="oHistorial"></div>
       <div class="sp"></div>
+      <button class="btn" id="oSoloPend" type="button" hidden title="Mostrar solo las órdenes que esperan tu aceptación">⏳ Solo por aceptar</button>
       <select id="oOrden" style="width:auto">
         <option value="fecha_desc">Más recientes</option>
         <option value="fecha_asc">Más antiguas</option>
@@ -837,8 +849,10 @@ async function verDetalle(btn, codigo) {
       <div>Unidad de compra</div><div>${esc(c.unidad || '–')}</div>
       <div>Entrega</div><div>${esc(d.entrega.direccion || '–')}${d.entrega.plazoDias != null ? ` · plazo ${d.entrega.plazoDias} días` : ''}</div>
       <div>Presupuesto</div><div>${esc(d.tipoPresupuesto || '–')}</div>
-      <div>Documentos</div><div>${d.documentos.length ? d.documentos.map(esc).join(', ') : 'Sin adjuntos'}</div>
-    </div>`;
+      <div>Adjuntos</div><div>${listaDocs(d.documentos, c.urlPostular || urlPostular(c.codigo))}</div>
+    </div>
+    <div class="acc"><a class="btn primary" href="${esc(c.urlPostular || urlPostular(c.codigo))}" target="_blank" rel="noopener">📝 Postular (cotizar) en Mercado Público</a>
+      <span class="meta">Descarga los anexos, complétalos y envía tu cotización allá. Después usa “Ya coticé” para registrarla aquí.</span></div>`;
   card.appendChild(div);
 }
 // Compras Ágiles visitadas con el botón IR: { codigo: fecha en ms }. Se guardan en este navegador
@@ -947,8 +961,51 @@ function buscar() {
   paginador($('#pager'), res.length, page, (p) => { page = p; buscar(); });
 }
 
+// ═══ Adjuntos ═══
+// La API entrega el nombre de cada adjunto y, a veces, su enlace. Sin enlace, se descargan
+// desde la página de la Compra Ágil en Mercado Público (la misma donde se cotiza).
+const urlPostular = (cod) => 'https://compra-agil.mercadopublico.cl/resumen-cotizacion/' + encodeURIComponent(cod);
+const nombreDoc = (x) => (typeof x === 'string' ? x : (x && x.nombre) || '');
+function listaDocs(docs, urlMP, textoMP = '📎 Ver y descargar adjuntos en Mercado Público') {
+  const l = (docs || []).filter(nombreDoc);
+  const items = l.map((x) => x.url ? `<li>📄 <a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(nombreDoc(x))}</a></li>` : `<li>📄 ${esc(nombreDoc(x))}</li>`).join('');
+  const boton = urlMP && (!l.length || l.some((x) => !x.url)) ? `<div style="margin-top:6px"><a class="btn" href="${esc(urlMP)}" target="_blank" rel="noopener">${textoMP}</a></div>` : '';
+  return (l.length ? `<ul class="docs">${items}</ul>` : '<span class="meta">Sin adjuntos informados</span>') + boton;
+}
+
 // ═══ ÓRDENES DE COMPRA ═══
-let ORDENES = [], OC_META = {}, selEstados = new Set(), oPage = 1, resOrdenes = [];
+let ORDENES = [], OC_META = {}, selEstados = new Set(), oPage = 1, resOrdenes = [], soloPend = false;
+const OC_PEND = ['4', '5']; // "por aceptar" (Enviada a proveedor / En proceso)
+const esPend = (o) => OC_PEND.includes(o.codigoEstado);
+// Aceptar o rechazar se hace en Mercado Público (su API no lo permite): se anota en este navegador
+// cuándo abriste la orden para hacerlo, hasta que la actualización traiga el estado nuevo.
+const GESTION_KEY = 'ca-oc-gestion';
+const gestiones = (() => { try { return JSON.parse(localStorage.getItem(GESTION_KEY) || '{}') || {}; } catch { return {}; } })();
+const guardarGestiones = () => { try { localStorage.setItem(GESTION_KEY, JSON.stringify(gestiones)); } catch {} };
+function botonesGestion(o) {
+  if (!esPend(o)) return '';
+  const g = gestiones[o.codigo];
+  return `<div class="oc-acc"><button type="button" class="btn mini ok" data-gestion="aceptar" data-oc="${esc(o.codigo)}" title="Abre la orden en Mercado Público para aceptarla">✓ Aceptar</button><button type="button" class="btn mini no" data-gestion="rechazar" data-oc="${esc(o.codigo)}" title="Abre la orden en Mercado Público para rechazarla">✕ Rechazar</button>${g ? `<button type="button" class="linkbtn" data-refrescar-oc="1" title="Consultar el estado nuevo en Mercado Público">Actualizar estado</button>` : ''}</div>${g ? `<div class="oc-gest">Abriste Mercado Público para ${g.accion === 'rechazar' ? 'rechazarla' : 'aceptarla'} el ${esc(new Date(g.t).toLocaleString('es-CL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}</div>` : ''}`;
+}
+function gestionarOC(codigo, accion) {
+  const o = ORDENES.find((x) => x.codigo === codigo); if (!o) return;
+  window.open(o.urlGestion || o.url, '_blank', 'noopener');
+  gestiones[codigo] = { accion, t: Date.now() }; guardarGestiones();
+  toast(accion === 'rechazar'
+    ? 'Se abrió la orden en Mercado Público. Con tu sesión de proveedor, presiona Rechazar e indica el motivo. Luego vuelve y presiona “Actualizar estado”.'
+    : 'Se abrió la orden en Mercado Público. Con tu sesión de proveedor, presiona Aceptar. Luego vuelve y presiona “Actualizar estado”.');
+  buscarOC();
+}
+function refrescarEstadoOC() {
+  if (DISPARO) { actualizarAhora(); toast('Consultando el estado de las órdenes por aceptar (1 a 3 minutos)…'); return; }
+  const l = linkGitHub(); if (l) window.open(l, '_blank', 'noopener');
+  toast('Para actualizar ya, presiona “Run workflow” en GitHub. Si no, el estado se actualiza solo en la próxima ejecución.');
+}
+function enlazarGestion(raiz) {
+  raiz.querySelectorAll('[data-gestion]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); gestionarOC(b.dataset.oc, b.dataset.gestion); });
+  raiz.querySelectorAll('[data-refrescar-oc]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); refrescarEstadoOC(); });
+}
+$('#oSoloPend').onclick = () => { soloPend = !soloPend; oPage = 1; buscarOC(); };
 const oCampos = ['oQ', 'oTipo', 'oFechaTipo', 'oDesde', 'oHasta', 'oMin', 'oMax', 'oComprador', 'oRegion', 'oOrden'];
 const TIPOS_FECHA = { envio: 'Envío', aceptacion: 'Aceptación', creacion: 'Creación' };
 const claseEstado = (c) => ({ '6': 'e-ok', '12': 'e-ok', '4': 'e-pend', '5': 'e-pend', '13': 'e-rec', '14': 'e-rec', '15': 'e-rec', '9': 'e-can' }[c] || '');
@@ -962,6 +1019,7 @@ function filtrarOrdenes() {
   const mMin = f.oMin ? Number(f.oMin) : null, mMax = f.oMax ? Number(f.oMax) : null;
   const [fDesde, fHasta] = rango('oDesde', 'oHasta', 'avisoOC');
   const out = ORDENES.filter((o) => {
+    if (soloPend && !esPend(o)) return false;
     if (selEstados.size && !selEstados.has(o.estado || 'Sin estado')) return false;
     if (f.oTipo === 'ag' && !o.compraAgil) return false;
     if (f.oTipo === 'otras' && o.compraAgil) return false;
@@ -985,7 +1043,8 @@ function filtrarOrdenes() {
     monto_asc: (a, b) => (a.total ?? Infinity) - (b.total ?? Infinity),
     comprador: (a, b) => (a.comprador || '').localeCompare(b.comprador || '', 'es'),
   }[f.oOrden] || ((a, b) => String(fechaSel(b) || '').localeCompare(String(fechaSel(a) || '')));
-  return out.sort(orden);
+  // Las órdenes por aceptar van siempre primero
+  return out.sort((a, b) => (esPend(b) - esPend(a)) || orden(a, b));
 }
 let tO;
 const buscarOCLuego = () => { clearTimeout(tO); tO = setTimeout(() => { oPage = 1; buscarOC(); }, 150); };
@@ -1002,12 +1061,13 @@ $('#oFechaQuick').onclick = (e) => {
 };
 function limpiarOC() {
   oCampos.forEach((c) => !['oOrden', 'oFechaTipo'].includes(c) && ($('#' + c).value = ''));
-  setFecha('oDesde', '', false); setFecha('oHasta', '', false); selEstados.clear(); oPage = 1; buscarOC();
+  setFecha('oDesde', '', false); setFecha('oHasta', '', false); selEstados.clear(); soloPend = false; oPage = 1; buscarOC();
 }
 $('#oLimpiar').onclick = limpiarOC;
 function activosOC() {
   const it = [], f = (id) => $('#' + id).value;
   if (f('oQ')) it.push({ txt: `Buscar: ${f('oQ')}`, quitar: () => { $('#oQ').value = ''; buscarOCLuego(); } });
+  if (soloPend) it.push({ txt: 'Solo por aceptar', quitar: () => { soloPend = false; buscarOCLuego(); } });
   if (selEstados.size) it.push({ txt: `Estado: ${[...selEstados].join(', ')}`, quitar: () => { selEstados.clear(); buscarOCLuego(); } });
   if (f('oTipo')) it.push({ txt: f('oTipo') === 'ag' ? 'Solo Compra Ágil' : 'Otras (no Compra Ágil)', quitar: () => { $('#oTipo').value = ''; buscarOCLuego(); } });
   if (f('oDesde') || f('oHasta')) it.push({ txt: `${TIPOS_FECHA[f('oFechaTipo')] || 'Envío'} ${textoRango(...rango('oDesde', 'oHasta', 'avisoOC'))}`, quitar: () => { setFecha('oDesde', '', false); setFecha('oHasta', '', false); buscarOCLuego(); } });
@@ -1031,7 +1091,13 @@ function pintarEstados(conteo) {
 }
 function detalleOC(o) {
   const items = o.items || [];
+  const ca = o.compraAgilOrigen || (/-COT\d{2}$/i.test(o.licitacion || '') ? o.licitacion : '');
+  const adjuntos = ca
+    ? (o.documentos ? listaDocs(o.documentos, o.urlAdjuntos || urlPostular(ca))
+      : `<span class="meta">Todavía no se descarga el detalle de la Compra Ágil ${esc(ca)}.</span><div style="margin-top:6px"><a class="btn" href="${esc(o.urlAdjuntos || urlPostular(ca))}" target="_blank" rel="noopener">📎 Ver adjuntos en Mercado Público</a></div>`)
+    : `<a class="btn" href="${esc(o.url)}" target="_blank" rel="noopener">📎 Ver adjuntos de la orden en Mercado Público</a>`;
   return `<div class="det">
+    ${esPend(o) ? `<div class="pend-caja"><b>⏳ Esta orden espera tu respuesta.</b> Aceptar o rechazar se hace en Mercado Público con tu sesión de proveedor: los botones abren la orden allá.${botonesGestion(o)}</div>` : ''}
     ${items.length ? `<table><thead><tr><th>Producto</th><th class="num">Cantidad</th><th class="num">Precio neto</th><th class="num">Total</th></tr></thead><tbody>${items.map((i) =>
       `<tr><td><b>${esc(i.producto || i.categoria)}</b>${i.especificacion ? `<div class="meta">${esc(i.especificacion)}</div>` : ''}</td><td class="num">${esc(i.cantidad ?? '')} ${esc(i.unidad)}</td><td class="num">${clp(i.precioNeto) || '–'}</td><td class="num">${clp(i.total) || '–'}</td></tr>`).join('')}</tbody></table>` : '<p class="meta">Sin detalle de productos.</p>'}
     <div class="kv2">
@@ -1040,12 +1106,20 @@ function detalleOC(o) {
       <div>Tipo</div><div>${o.compraAgil ? 'Compra Ágil' : esc(o.tipo || '–')}${o.licitacion ? ' · origen ' + esc(o.licitacion) : ''}</div>
       <div>Fechas</div><div>${o.fechaCreacion ? 'Creada ' + fmtDia(o.fechaCreacion) + ' · ' : ''}enviada ${fmtDia(fechaOC(o))}${o.fechaAceptacion ? ' · aceptada ' + fmtDia(o.fechaAceptacion) : ''}${o.fechaCancelacion ? ' · cancelada ' + fmtDia(o.fechaCancelacion) : ''}</div>
       <div>Montos</div><div>Neto ${clp(o.totalNeto) || '–'} · impuestos ${clp(o.impuestos) || '–'} · total <b>${clp(o.total) || '–'}</b></div>
+      <div>Adjuntos${ca ? '<div class="meta">de la Compra Ágil</div>' : ''}</div><div>${adjuntos}</div>
       ${o.aviso ? `<div>Aviso</div><div>${esc(o.aviso)}${o.detalleAviso ? ' · ' + esc(o.detalleAviso) : ''}</div>` : ''}
     </div>
     <div class="acc"><a class="ir" href="${esc(o.url)}" target="_blank" rel="noopener">IR</a><span class="meta">Abre la orden en Mercado Público</span></div>
   </div>`;
 }
 function buscarOC() {
+  // Olvida las gestiones de órdenes que ya no están por aceptar
+  let cambio = false;
+  for (const c of Object.keys(gestiones)) { const o = ORDENES.find((x) => x.codigo === c); if (ORDENES.length && (!o || !esPend(o) || Date.now() - gestiones[c].t > 30 * 864e5)) { delete gestiones[c]; cambio = true; } }
+  if (cambio) guardarGestiones();
+  const nPend = ORDENES.filter(esPend).length;
+  const bp = $('#oSoloPend'); bp.hidden = !nPend && !soloPend; bp.classList.toggle('on', soloPend);
+  bp.textContent = `⏳ Solo por aceptar (${nPend})`;
   const res = resOrdenes = filtrarOrdenes();
   const conteo = {}; for (const o of res) conteo[o.estado || 'Sin estado'] = (conteo[o.estado || 'Sin estado'] || 0) + 1;
   pintarEstados(conteo); activosOC();
@@ -1069,15 +1143,17 @@ function buscarOC() {
       <td class="nw">${fechaSel(o) ? fmtDia(fechaSel(o)) : '<span class="meta">–</span>'}</td>
       <td><b>${esc(o.codigo)}</b>${o.compraAgil ? ' <span class="tag s">Compra Ágil</span>' : o.tipo ? ` <span class="tag">${esc(o.tipo)}</span>` : ''}<div class="meta">${esc(o.nombre)}</div></td>
       <td class="opc">${esc(o.comprador)}</td>
-      <td><span class="est ${claseEstado(o.codigoEstado)}">${esc(o.estado || '–')}</span></td>
+      <td><span class="est ${claseEstado(o.codigoEstado)}">${esc(o.estado || '–')}</span>${botonesGestion(o)}</td>
       <td class="num nw">${clp(o.total) || '–'}</td>
     </tr>`).join('') : `<tr><td colspan="5"><div class="empty">${ORDENES.length ? 'No hay órdenes de compra con estos filtros.' : OC_META.proveedor || OC_META.activo ? 'Todavía no hay órdenes de compra registradas. El historial se descarga de a poco en cada actualización.' : 'El monitor de órdenes de compra no está configurado (secret MP_CODIGO_PROVEEDOR o MP_RUT_PROVEEDOR).'}</div></td></tr>`;
+  enlazarGestion($('#oLista'));
   document.querySelectorAll('#oLista tr.fila').forEach((tr) => tr.onclick = (e) => {
-    if (e.target.closest('a')) return;
+    if (e.target.closest('a, button')) return;
     const sig = tr.nextElementSibling;
     if (sig && sig.classList.contains('detfila')) { sig.remove(); return; }
     const o = ORDENES.find((x) => x.codigo === tr.dataset.cod);
     tr.insertAdjacentHTML('afterend', `<tr class="detfila"><td colspan="5">${detalleOC(o)}</td></tr>`);
+    enlazarGestion(tr.nextElementSibling);
   });
   paginador($('#oPager'), res.length, oPage, (p) => { oPage = p; buscarOC(); });
 }
@@ -1472,7 +1548,7 @@ function bloqueProceso(x) {
     ${(x.productos || []).length ? `<table><thead><tr><th>Producto solicitado</th><th>Cantidad</th></tr></thead><tbody>${x.productos.map((p) => `<tr><td><b>${esc(p.nombre)}</b>${p.descripcion ? `<div class="meta">${esc(p.descripcion)}</div>` : ''}</td><td>${esc(p.cantidad)} ${esc(p.unidad)}</td></tr>`).join('')}</tbody></table>` : ''}
     <div class="kv2"><div>Unidad de compra</div><div>${esc(x.unidad || '–')}</div>
       <div>Entrega</div><div>${esc(x.entrega?.direccion || '–')}${x.entrega?.plazoDias != null ? ` · plazo ${x.entrega.plazoDias} días` : ''}</div>
-      <div>Documentos</div><div>${(x.documentos || []).length ? x.documentos.map(esc).join(', ') : 'Sin adjuntos'}</div></div>
+      <div>Adjuntos</div><div>${listaDocs(x.documentos, urlPostular(x.codigo))}</div></div>
   </details>`;
 }
 

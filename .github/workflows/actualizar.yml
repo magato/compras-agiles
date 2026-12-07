@@ -74,6 +74,8 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           OC_SOLO_COMPRA_AGIL: ${{ vars.OC_SOLO_COMPRA_AGIL }}
           CA_URL_FICHA: ${{ vars.CA_URL_FICHA }}
+          CA_URL_POSTULAR: ${{ vars.CA_URL_POSTULAR }}
+          OC_URL_GESTION: ${{ vars.OC_URL_GESTION }}
           DIAS_HISTORIAL_OC: ${{ vars.DIAS_HISTORIAL_OC }}
           EXCLUIR_PALABRAS: ${{ vars.EXCLUIR_PALABRAS }}
           PRUEBA: ${{ inputs.prueba }}
