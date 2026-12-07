@@ -6,6 +6,9 @@
 //   POST /__cerrar     → cierra la primera Compra Ágil publicada
 //   POST /__nueva-oc   → emite una OC de Compra Ágil (AG) a tu empresa
 //   POST /__nueva-oc-se → emite una OC que NO es de Compra Ágil (SE)
+//   POST /__cerrar-varias → cierra 6 Compras Ágiles con cotizaciones (en 3 cotizó tu empresa,
+//                           código 17793) y publica resultado en algunas
+//   POST /__resultado  → publica el resultado (proveedor seleccionado) de las que están cerradas
 const express = require('express');
 const app = express();
 
@@ -93,7 +96,7 @@ app.get('/v2/compra-agil', (req, res) => {
   if (q.cambio_desde) l = l.filter((c) => chile(c.fechas.fecha_ultimo_cambio) >= sinZona(q.cambio_desde));
   if (q.cambio_hasta) l = l.filter((c) => chile(c.fechas.fecha_ultimo_cambio) <= sinZona(q.cambio_hasta));
   const tam = Math.min(50, Number(q.tamano_pagina) || 15), num = Number(q.numero_pagina) || 1;
-  const items = l.slice((num - 1) * tam, num * tam).map(({ _cat, ...c }) => c);
+  const items = l.slice((num - 1) * tam, num * tam).map(({ _cat, _provs, _oc, ...c }) => c);
   res.json(ok({ items, paginacion: { total_paginas: Math.max(1, Math.ceil(l.length / tam)), numero_pagina: num, tamano_pagina: tam, total_resultados: l.length } }));
 });
 
@@ -104,14 +107,16 @@ app.get('/v2/compra-agil/:codigo', async (req, res, next) => {
 }, (req, res) => {
   const c = compras[req.params.codigo];
   if (!c) return res.status(404).json(nok(404, 'No encontrada'));
-  const { _cat, ...rest } = c;
+  const { _cat, _provs, _oc, ...rest } = c;
   res.json(ok({
     ...rest,
     descripcion: `Se requiere ${c.nombre.toLowerCase()}. Entrega en dependencias del organismo.`,
     entrega: { direccion_entrega: 'Av. Siempre Viva 742', plazo_entrega_dias: 5 },
     presupuesto: { tipo_presupuesto: 'Disponible', moneda: 'CLP', monto_disponible: c.montos.monto_disponible, monto_disponible_clp: c.montos.monto_disponible_clp },
     productos_solicitados: [{ codigo_producto: _cat, nombre: c.nombre, descripcion: 'Según especificaciones', cantidad: 10, unidad_medida: 'EA' }],
-    proveedores_cotizando: [],
+    // Como la API real: las cotizaciones son confidenciales mientras la compra está publicada
+    proveedores_cotizando: c.estado.codigo === 'publicada' ? [] : (c._provs || []),
+    id_orden_compra: c._oc || null,
   }));
 });
 
@@ -150,6 +155,55 @@ app.post('/__nueva-oc', (req, res) => {
 });
 app.post('/__nueva-oc-se', (req, res) => {
   res.json(nuevaOC({ tipo: 'SE', estado: [4, 'Enviada a proveedor'], total: 45_000_000, prod: 'Licitación grande' }));
+});
+
+// Cotizaciones de prueba. La de tu empresa usa el código 17793 (el que devuelve BuscarProveedor)
+const OTROS = [['77.111.222-3', 'Comercial Andes SpA', '20001'], ['76.555.444-K', 'Distribuidora Sur Ltda.', '20002'],
+  ['78.999.000-1', 'Insumos del Pacífico SpA', '20003'], ['12.345.678-5', 'Juan Pérez EIRL', '20004'], ['79.888.777-6', 'Proveedora Norte SpA', '20005']];
+function cotizacion([rut, razon, codEmp], total, i, extra = {}) {
+  const neto = Math.round(total / 1.19);
+  return { rut_proveedor: rut, razon_social: razon, es_emt: true, id_cotizacion: 900000 + i, codigo_empresa: codEmp, codigo_sucursal_empresa: codEmp,
+    estado: 2, justificacion_inadmisibilidad: null, estado_por_comprador: null, proveedor_seleccionado: 0, seleccion: { motivo_seleccion: null, criterio_seleccion: null },
+    activo: true, id_oc: null, fecha_creacion: isoZ(new Date(Date.now() - (i + 2) * 3600e3)), fecha_vigencia: isoZ(new Date(Date.now() + 10 * 864e5)),
+    valor_neto: neto, total_impuesto: total - neto, monto_despacho: 0, monto_total: total, nombre_impuesto: 'IVA', porcentaje_impuesto: 19,
+    descripcion_cotizacion: `Ofrecemos lo solicitado según especificaciones. Entrega en ${2 + (i % 5)} días hábiles.`, descripcion: '', ...extra };
+}
+const NUESTRA = ['76.123.456-7', 'Mi Empresa SpA', '17793'];
+app.post('/__cerrar-varias', (req, res) => {
+  const abiertas = Object.values(compras).filter((x) => x.estado.codigo === 'publicada' && x.montos.monto_disponible > 0).slice(0, 6);
+  // [¿cotizó tu empresa?, estado final, quién queda seleccionado]
+  const planes = [[true, 'cerrada'], [true, 'proveedor_seleccionado', 'nuestra'], [true, 'proveedor_seleccionado', 'otro'], [false, 'cerrada'], [false, 'desierta'], [false, 'proveedor_seleccionado', 'otro']];
+  const out = [];
+  abiertas.forEach((c, k) => {
+    const [nuestra, estado, sel] = planes[k];
+    const base = c.montos.monto_disponible;
+    const provs = OTROS.slice(0, 2 + (k % 3)).map((p, i) => cotizacion(p, Math.round(base * (0.78 + i * 0.07)), i));
+    if (nuestra) provs.push(cotizacion(NUESTRA, Math.round(base * (sel === 'nuestra' ? 0.74 : 0.86)), 9));
+    if (k === 2) provs[1] = { ...provs[1], estado: 3, justificacion_inadmisibilidad: 'No adjunta ficha técnica' };
+    if (sel) {
+      const g = sel === 'nuestra' ? provs.at(-1) : provs[0];
+      g.proveedor_seleccionado = 1; g.seleccion = { motivo_seleccion: 'Menor precio', criterio_seleccion: 'Precio' };
+      if (sel === 'nuestra') c._oc = `${3000 + k}-${50 + k}-AG26`;
+    }
+    c._provs = provs;
+    c.resumen = { total_ofertas_recibidas: provs.length };
+    c.estado = { id_estado: { cerrada: 3, proveedor_seleccionado: 4, desierta: 5 }[estado], codigo: estado, glosa: estado };
+    c.fechas.fecha_cierre = local(new Date(Date.now() - 3600e3));
+    c.fechas.fecha_ultimo_cambio = isoZ(new Date());
+    out.push({ codigo: c.codigo, estado, nuestra });
+  });
+  res.json(out);
+});
+app.post('/__resultado', (req, res) => {
+  const out = [];
+  for (const c of Object.values(compras)) {
+    if (c.estado.codigo !== 'cerrada' || !c._provs) continue;
+    const g = c._provs.find((p) => p.estado !== 3); g.proveedor_seleccionado = 1; g.seleccion = { motivo_seleccion: 'Mejor relación precio-calidad', criterio_seleccion: 'Precio y plazo' };
+    c.estado = { id_estado: 4, codigo: 'proveedor_seleccionado', glosa: 'Proveedor seleccionado' };
+    c.fechas.fecha_ultimo_cambio = isoZ(new Date());
+    out.push(c.codigo);
+  }
+  res.json(out);
 });
 
 app.post('/__aceptar', (req, res) => { const o = [...ocs].reverse().find((x) => x.CodigoEstado === 4); o.CodigoEstado = 6; o.Estado = 'Aceptada'; res.json({ codigo: o.Codigo }); });

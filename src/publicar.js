@@ -2,6 +2,7 @@
 //   acceso.json      → lo único público: permite que cada usuario abra los datos con su clave
 //   compras.enc      → Compras Ágiles abiertas
 //   ordenes.enc      → órdenes de compra de tu empresa
+//   enviadas.enc     → Compras Ágiles en las que tu empresa cotizó (con sus cotizaciones)
 //   estado.enc       → estado del sistema
 //   detalle/X.enc    → detalle de cada Compra Ágil (descripción, productos, entrega)
 //   disparo.enc      → permiso para que el botón "Actualizar ahora" lance la actualización
@@ -13,6 +14,7 @@ const store = require('./store');
 const api = require('./mp');
 const { estado: estadoSync } = require('./sync');
 const { crearFiltro } = require('./exclusiones');
+const enviadas = require('./enviadas');
 const { cifrar, llaveDatos, llavesUsuarios, ITERACIONES } = require('./cifrado');
 
 const archivo = (codigo) => codigo.replace(/[^A-Za-z0-9-]/g, '_') + '.enc';
@@ -58,6 +60,9 @@ function publicar() {
   const ordenes = Object.values(db.ordenes).filter((o) => o.codigo);
   escribir('ordenes.enc', { generado, proveedor: db.proveedor, historial: db.historialOC, items: ordenes });
 
+  const env = enviadas.paraPublicar();
+  escribir('enviadas.enc', { generado, proveedor: db.proveedor, deteccion: cfg.enviadas.detectarMaxDia > 0, items: env });
+
   escribir('estado.enc', {
     generado,
     compras: items.length,
@@ -68,6 +73,8 @@ function publicar() {
     ocActivo: !!(db.proveedor || cfg.mp.codigoProveedor),
     proveedor: db.proveedor,
     ordenes: ordenes.length,
+    enviadas: env.length,
+    mensajeEnviadas: enviadas.estado().mensaje,
     historialOC: db.historialOC,
     diasHistorialOC: cfg.diasHistorialOC,
     ultimaRevisionOC: db.ultimaRevisionOC,
@@ -92,7 +99,7 @@ function publicar() {
   fs.writeFileSync(path.join(dir, 'acceso.json'), JSON.stringify({
     version: 1, iteraciones: ITERACIONES, usuarios: llavesUsuarios(cfg.usuarios, llave),
   }));
-  return { compras: items.length, ordenes: ordenes.length, marcadas, palabras: filtro.palabras };
+  return { compras: items.length, ordenes: ordenes.length, enviadas: env.length, marcadas, palabras: filtro.palabras };
 }
 
 module.exports = { publicar, archivo };
