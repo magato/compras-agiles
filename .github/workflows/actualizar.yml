@@ -18,6 +18,10 @@ on:
         description: 'Actualización rápida (la usa el botón "Actualizar ahora" de la plataforma)'
         type: boolean
         default: false
+      cotizacion:
+        description: 'Uso interno: cotización registrada desde la sección "Compras Ágiles Enviadas" (va cifrada; dejar vacío)'
+        type: string
+        default: ''
 
 permissions:
   contents: write # guardar el estado en la rama "estado"
@@ -75,6 +79,9 @@ jobs:
           PRUEBA: ${{ inputs.prueba }}
           COMPLETA: ${{ inputs.completa }}
           RAPIDA: ${{ inputs.rapida }}
+          COTIZACION: ${{ inputs.cotizacion }}
+          ENVIADAS_DETECTAR_MAX_DIA: ${{ vars.ENVIADAS_DETECTAR_MAX_DIA }}
+          ENVIADAS_REGIONES: ${{ vars.ENVIADAS_REGIONES }}
         run: node src/run.js
 
       - name: Guardar estado cifrado (rama "estado", un solo commit)

@@ -38,6 +38,14 @@ module.exports = {
   } : null,
   // Palabras que marcan una Compra Ágil para el botón "Excluir palabras vetadas" (ver src/exclusiones.js)
   excluirPalabras: require('./exclusiones').leerPalabras(env.EXCLUIR_PALABRAS),
+  // Compras Ágiles Enviadas: cuántas compras recién cerradas se revisan para detectar si tu
+  // empresa cotizó (cada una es 1 consulta de detalle). 0 = solo las registradas desde el sitio.
+  enviadas: {
+    detectarMaxDia: num(env.ENVIADAS_DETECTAR_MAX_DIA, 1000),
+    detectarPorEjecucion: num(env.ENVIADAS_DETECTAR_POR_EJECUCION, 25),
+    // Regiones a revisar (números separados por coma, ej. "9,14"); vacío = todas
+    regiones: list(env.ENVIADAS_REGIONES).map(Number).filter((n) => n > 0),
+  },
   urlFicha: env.CA_URL_FICHA || 'https://buscador.mercadopublico.cl/ficha?code={codigo}',
   mail: {
     host: env.SMTP_HOST || (env.SMTP_USER && /@gmail\.com$/i.test(env.SMTP_USER) ? 'smtp.gmail.com' : ''),

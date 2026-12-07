@@ -71,7 +71,16 @@ function guardarItem(it) {
   const db = store.db;
   const cod = it.codigo;
   if (!cod) return;
-  if (it.estado && it.estado.codigo && it.estado.codigo !== 'publicada') { delete db.compras[cod]; return; }
+  if (it.estado && it.estado.codigo && it.estado.codigo !== 'publicada') {
+    // Cerró (o se canceló): se anota para revisar si tu empresa cotizó (ver src/enviadas.js)
+    const previa = db.compras[cod];
+    if (previa) {
+      db.porRevisar = db.porRevisar || {};
+      if (Object.keys(db.porRevisar).length < 6000) db.porRevisar[cod] = { regionId: previa.regionId, cerrada: new Date().toISOString() };
+    }
+    delete db.compras[cod];
+    return;
+  }
   db.compras[cod] = normalizar(it, db.compras[cod]);
 }
 
