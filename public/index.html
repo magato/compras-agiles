@@ -382,7 +382,7 @@
 <!-- ─── COMPRAS ÁGILES ENVIADAS ─── -->
 <section class="view" id="v-enviadas"><div class="wrap" style="max-width:1200px">
 <div class="panel">
-  <h2>Compras Ágiles Enviadas <span class="sp"></span><button class="btn primary" id="eNueva" type="button">+ Registrar cotización enviada</button></h2>
+  <h2>Compras Ágiles Enviadas <span class="sp"></span><button class="btn" id="eImportar" type="button" title="Pega los códigos COT copiados desde tu escritorio de Mercado Público">Importar códigos</button> <button class="btn primary" id="eNueva" type="button">+ Registrar cotización enviada</button></h2>
   <div class="e-tabs" id="eTabs" role="tablist">
     <button class="e-tab on" data-cat="abiertos" role="tab">Procesos en los que participaste que siguen abiertos<b id="eN-abiertos">0</b></button>
     <button class="e-tab" data-cat="cerrados" role="tab">Procesos en los que participaste ya cerrados<b id="eN-cerrados">0</b></button>
@@ -418,6 +418,18 @@
     <textarea id="eNotaTxt" maxlength="500" placeholder="ej: incluye despacho, plazo 5 días"></textarea>
     <div class="err" id="eErr" role="alert"></div>
     <div class="pie"><button class="btn" value="cancel" type="button" id="eCancelar">Cancelar</button><button class="btn primary" type="submit">Guardar</button></div>
+  </form>
+</dialog>
+
+<dialog class="e-dlg" id="iDlg">
+  <form method="dialog" id="iForm" novalidate>
+    <h3>Importar Compras Ágiles en las que cotizaste</h3>
+    <p class="meta" style="margin:0">En Mercado Público abre la página de Compra Ágil donde ves tus procesos (abiertos, ya cerrados y con resultados publicados), selecciona todo el texto (Ctrl+A), cópialo y pégalo aquí. Se toman solo los códigos tipo <b>1057539-228-COT26</b>; lo demás se ignora.</p>
+    <label for="iTexto">Texto o lista de códigos</label>
+    <textarea id="iTexto" rows="8" placeholder="2791-185-COT26&#10;5586-1057-COT26&#10;…"></textarea>
+    <div class="meta" id="iCuenta" style="margin-top:4px"></div>
+    <div class="err" id="iErr" role="alert"></div>
+    <div class="pie"><button class="btn" type="button" id="iCancelar">Cancelar</button><button class="btn primary" type="submit">Importar</button></div>
   </form>
 </dialog>
 
@@ -1583,6 +1595,31 @@ $('#eForm').addEventListener('submit', (e) => {
   buscar(); // marca "Cotizada" en el listado principal
   enviarPendientes();
 });
+// Importar varios códigos de una vez (copiados del escritorio de Mercado Público)
+const codigosEn = (t) => [...new Set((String(t).toUpperCase().match(/\b\d+-\d+-COT\d{2}\b/g) || []))];
+function nuevosAImportar() {
+  const ya = new Set([...ENVIADAS.map((x) => x.codigo), ...leerPend().filter((x) => x.accion !== 'quitar').map((x) => x.codigo)]);
+  const todos = codigosEn($('#iTexto').value);
+  return { todos, nuevos: todos.filter((c) => !ya.has(c)) };
+}
+$('#eImportar').onclick = () => { $('#iTexto').value = ''; $('#iErr').textContent = ''; $('#iCuenta').textContent = ''; $('#iDlg').showModal(); $('#iTexto').focus(); };
+$('#iCancelar').onclick = () => $('#iDlg').close();
+$('#iTexto').addEventListener('input', () => {
+  const { todos, nuevos } = nuevosAImportar();
+  $('#iCuenta').textContent = todos.length ? `${todos.length} códigos encontrados · ${nuevos.length} nuevos (${todos.length - nuevos.length} ya estaban)` : '';
+});
+$('#iForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const { todos, nuevos } = nuevosAImportar();
+  if (!todos.length) { $('#iErr').textContent = 'No encontré códigos de Compra Ágil (ej: 1057539-228-COT26) en el texto.'; return; }
+  $('#iDlg').close();
+  if (!nuevos.length) { toast('Todas esas Compras Ágiles ya estaban en la sección.'); return; }
+  const usuario = almacen.get('ca-usuario') || '', fecha = new Date().toISOString();
+  guardarPend([...leerPend().filter((x) => !nuevos.includes(x.codigo)), ...nuevos.map((codigo) => ({ accion: 'agregar', codigo, monto: null, documento: '', nota: '', usuario, fecha, importada: true }))]);
+  document.querySelector('.e-tab[data-cat="todas"]')?.click(); buscarEnviadas(); buscar();
+  toast(`${nuevos.length} Compras Ágiles importadas. Se guardan en la plataforma de a ${LOTE_ENVIO} por actualización.`);
+  enviarPendientes();
+});
 function quitarRegistro(codigo) {
   if (!confirm(`¿Quitar el registro de tu cotización en ${codigo}? (No afecta lo enviado en Mercado Público)`)) return;
   const pend = leerPend();
@@ -1595,12 +1632,13 @@ function quitarRegistro(codigo) {
 
 // Manda a GitHub (cifradas) las cotizaciones pendientes, junto con una actualización rápida
 let reenviar = false;
+const LOTE_ENVIO = 20; // lo máximo que procesa src/enviadas.js por ejecución
 async function enviarPendientes() {
   const pend = leerPend().filter((x) => !x.enviado);
   if (!pend.length) return;
   if (!DISPARO) { toast('Guardada en este navegador. Para guardarla en la plataforma falta el permiso GH_DISPARO_TOKEN (ver README).'); return; }
   if (actualizando) { reenviar = true; toast('Se guardará al terminar la actualización en curso.'); return; }
-  const lote = pend.slice(0, 10);
+  const lote = pend.slice(0, LOTE_ENVIO);
   let cifrado;
   try { cifrado = await cifrarTexto({ registros: lote }); } catch { toast('No se pudo cifrar el registro en este navegador.'); return; }
   guardarPend(leerPend().map((x) => (lote.some((y) => y.codigo === x.codigo && y.fecha === x.fecha) ? { ...x, enviado: Date.now() } : x)));
@@ -1610,6 +1648,8 @@ async function enviarPendientes() {
   // Si falló el envío, vuelven a quedar pendientes para el próximo intento
   if (!ok) guardarPend(leerPend().map((x) => (x.enviado ? { ...x, enviado: undefined } : x)));
   buscarEnviadas();
+  // Si quedan más (por ejemplo, de una importación), sigue con el siguiente lote
+  if (ok && leerPend().some((x) => !x.enviado)) setTimeout(enviarPendientes, 1500);
 }
 // Los que quedaron "enviando" en una pestaña que se cerró a medio camino se reintentan
 function reintentarPendientesViejos() {
