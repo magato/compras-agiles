@@ -129,7 +129,7 @@ El botón **Compras Ágiles Enviadas** abre las Compras Ágiles en las que tu em
 
 Cómo llegan ahí:
 1. **Las registras tú:** botón **+ Registrar cotización enviada**, o **Ya coticé** en cada compra del listado. Indicas el monto y el enlace al PDF o Word de tu cotización (súbelo a Drive, OneDrive o Dropbox). El registro viaja **cifrado** a GitHub con el botón *Actualizar ahora* (necesita `GH_DISPARO_TOKEN`, paso 6b); sin ese permiso queda solo en ese navegador.
-2. **Se detectan solas al cerrar:** cuando una Compra Ágil del listado cierra, se revisa su detalle y, si entre los que cotizaron está tu empresa (por `MP_RUT_PROVEEDOR`), se agrega. Tiene un tope diario (ver variables abajo).
+2. **Se detectan solas al cerrar:** cuando una Compra Ágil del listado cierra, se revisa su detalle y, si entre los que cotizaron está tu empresa (por `MP_RUT_PROVEEDOR`), se agrega. Revisa hasta 25 por ejecución programada y 10 por actualización rápida, con un tope diario (ver variables abajo).
 3. **Órdenes de compra:** las de Compra Ágil emitidas a tu empresa también aparecen, como seleccionadas.
 
 Límites de Mercado Público: su API no permite buscar Compras Ágiles por proveedor y, **mientras una compra está abierta, solo informa cuántas cotizaciones lleva**; los proveedores y montos se ven desde el cierre. Tampoco entrega los archivos adjuntos de las cotizaciones: los de tu empresa se abren con el enlace que registraste y los de otros proveedores, desde Mercado Público.

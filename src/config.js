@@ -43,6 +43,7 @@ module.exports = {
   enviadas: {
     detectarMaxDia: num(env.ENVIADAS_DETECTAR_MAX_DIA, 1000),
     detectarPorEjecucion: num(env.ENVIADAS_DETECTAR_POR_EJECUCION, 25),
+    detectarPorRapida: num(env.ENVIADAS_DETECTAR_POR_RAPIDA, 10), // en la actualización rápida
     // Regiones a revisar (números separados por coma, ej. "9,14"); vacío = todas
     regiones: list(env.ENVIADAS_REGIONES).map(Number).filter((n) => n > 0),
   },
