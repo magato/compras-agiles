@@ -256,6 +256,8 @@
   .e-tab:hover { border-color: #c8cdc6; }
   .e-tab.on { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; }
   .e-tab.on b { background: rgba(255,255,255,.22); }
+  .e-tab-nota { display: block; margin-top: 3px; font-size: 11.5px; font-weight: 400; color: var(--muted); }
+  .e-tab.on .e-tab-nota { color: rgba(255,255,255,.85); }
   .e-card { cursor: pointer; }
   .e-card > * { min-width: 0; }
   .e-card .tabla-scroll { max-width: 100%; }
@@ -395,9 +397,9 @@
 <div class="panel">
   <h2>Compras Ágiles Enviadas <span class="sp"></span><button class="btn" id="eImportar" type="button" title="Pega los códigos COT copiados desde tu escritorio de Mercado Público">Importar códigos</button> <button class="btn primary" id="eNueva" type="button">+ Registrar cotización enviada</button></h2>
   <div class="e-tabs" id="eTabs" role="tablist">
-    <button class="e-tab on" data-cat="abiertos" role="tab">Procesos en los que participaste que siguen abiertos<b id="eN-abiertos">0</b></button>
-    <button class="e-tab" data-cat="cerrados" role="tab">Procesos en los que participaste ya cerrados<b id="eN-cerrados">0</b></button>
-    <button class="e-tab" data-cat="resultados" role="tab">Procesos en los que participaste con resultados publicados<b id="eN-resultados">0</b></button>
+    <button class="e-tab on" data-cat="abiertos" role="tab">Procesos en los que participaste que siguen abiertos<b id="eN-abiertos">0</b><small class="e-tab-nota">Solo las que registras con «Ya coticé» o «Importar códigos»</small></button>
+    <button class="e-tab" data-cat="cerrados" role="tab">Procesos en los que participaste ya cerrados<b id="eN-cerrados">0</b><small class="e-tab-nota">Registradas y detectadas al cierre, aún sin proveedor seleccionado</small></button>
+    <button class="e-tab" data-cat="resultados" role="tab">Procesos en los que participaste con resultados publicados<b id="eN-resultados">0</b><small class="e-tab-nota">Con proveedor seleccionado, desiertas, canceladas o con OC</small></button>
     <button class="e-tab" data-cat="todas" role="tab">Todas<b id="eN-todas">0</b></button>
   </div>
   <div class="summary">
@@ -1429,7 +1431,9 @@ function buscarEnviadas() {
   const l = filtrarEnviadas(todas);
   const vacio = !todas.length
     ? `Aún no hay Compras Ágiles enviadas. Usa <b>+ Registrar cotización enviada</b> (o el botón <b>Ya coticé</b> en cada compra) cuando envíes una cotización.${ENV_META.deteccion ? ' Las que cierran con tu cotización también se agregan solas.' : ''}`
-    : eCat === 'todas' ? 'No hay resultados con esta búsqueda.' : `No hay procesos en los que participaste ${TABS[eCat]}.`;
+    : eCat === 'todas' ? 'No hay resultados con esta búsqueda.'
+    : eCat === 'abiertos' && !$('#eQ').value.trim() ? 'No hay procesos abiertos registrados. Mientras una Compra Ágil está abierta, Mercado Público no informa quién cotizó, así que aquí solo aparecen las que registras con <b>Ya coticé</b>, <b>+ Registrar cotización enviada</b> o <b>Importar códigos</b>.'
+    : `No hay procesos en los que participaste ${TABS[eCat]}.`;
   $('#eLista').innerHTML = l.length ? l.map(tarjetaEnviada).join('') : `<div class="empty">${vacio}</div>`;
   if (eAbierta) { const card = document.querySelector(`.e-card[data-e="${CSS.escape(eAbierta)}"]`); if (card) abrirEnviada(card, true); }
   $('#eNota').innerHTML = ENV_META.deteccion
