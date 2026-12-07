@@ -253,7 +253,9 @@ async function revisarEnviadas({ rapida = false } = {}) {
     else if (c && !r.info) r.info = datosListado(c);
   }
   let det = { revisadas: 0, encontradas: 0 };
-  if (!rapida && tieneProveedor && cfg.enviadas.detectarMaxDia > 0) det = await detectar(cfg.enviadas.detectarPorEjecucion);
+  // También en las actualizaciones rápidas (con un cupo menor): en muchos repositorios casi todas
+  // las ejecuciones son rápidas, porque GitHub atrasa mucho las programadas.
+  if (tieneProveedor && cfg.enviadas.detectarMaxDia > 0) det = await detectar(rapida ? cfg.enviadas.detectarPorRapida : cfg.enviadas.detectarPorEjecucion);
   store.save(true);
   const total = Object.keys(db.enviadas).length;
   ultimo = {
