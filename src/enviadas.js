@@ -157,10 +157,23 @@ function registrarUno(p) {
 }
 
 // ─── 3. Órdenes de compra de Compra Ágil emitidas a tu empresa ───
+// Código de la Compra Ágil de origen de una OC. La API casi nunca llena CodigoLicitacion en las
+// OC de Compra Ágil; el código suele venir en el nombre ("...vía compra ágil: 1142-215-COT26").
+const COT_EN_TEXTO = /\b\d+-\d+-COT\d{2}\b/i;
+function codigoCompraAgil(o) {
+  const lic = String(o.licitacion || '').trim().toUpperCase();
+  if (CODIGO_CA.test(lic)) return lic;
+  for (const t of [o.nombre, o.descripcion, ...(o.items || []).map((i) => i.especificacion)]) {
+    const m = String(t || '').match(COT_EN_TEXTO);
+    if (m) return m[0].toUpperCase();
+  }
+  return '';
+}
+
 function desdeOrdenes() {
   for (const o of Object.values(store.db.ordenes || {})) {
-    const cod = String(o.licitacion || '').toUpperCase();
-    if (!o.codigo || !CODIGO_CA.test(cod)) continue;
+    const cod = codigoCompraAgil(o);
+    if (!o.codigo || !cod) continue;
     const r = asegurar(cod, 'oc');
     r.oc = { codigo: o.codigo, estado: o.estado, total: o.total, url: o.url, nombre: o.nombre, comprador: o.comprador, region: o.region, fecha: o.fechaEnvio || o.fechaCreacion || null };
   }
@@ -297,4 +310,4 @@ function paraPublicar() {
   });
 }
 
-module.exports = { revisarEnviadas, registrarDesdeSitio, paraPublicar, categoria, normalizarDetalle, estado: () => ultimo, CODIGO_CA };
+module.exports = { codigoCompraAgil, revisarEnviadas, registrarDesdeSitio, paraPublicar, categoria, normalizarDetalle, estado: () => ultimo, CODIGO_CA };
