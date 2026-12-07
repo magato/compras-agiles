@@ -866,7 +866,8 @@ function cierraEn(f) {
 }
 function textoCompartir(c) {
   return [
-    `🛒 *Compra Ágil ${c.codigo}*`,
+    // ✅ (U+2705) y no 🛒: WhatsApp de escritorio rompe los emojis de 4 bytes que llegan por enlace y los muestra como "�".
+    `\u2705 *Compra Ágil ${c.codigo}*`,
     c.nombre,
     `Organismo: ${c.organismo}${c.region ? ' · ' + c.region : ''}`,
     `Presupuesto: ${c.montoCLP != null ? clp(c.montoCLP) : 'no informado'}${c.fechaCierre ? ' · Cierra: ' + fechaHoraCL(c.fechaCierre) : ''}`,
