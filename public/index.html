@@ -785,7 +785,8 @@ async function compartirCompra(c) {
     try { await navigator.share({ title: `Compra Ágil ${c.codigo}`, text: texto, url }); return; }
     catch (e) { if (e && e.name === 'AbortError') return; }
   }
-  const w = window.open('https://wa.me/?text=' + encodeURIComponent(texto + '\n' + url), '_blank');
+  // Se usa api.whatsapp.com/send y no wa.me: la redirección de wa.me estropea los emojis (🛒 llegaba como "�").
+  const w = window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(texto + '\n' + url), '_blank');
   if (w) w.opener = null;
   else {
     try { await navigator.clipboard.writeText(texto + '\n' + url); toast('No se pudo abrir WhatsApp. El mensaje quedó copiado para pegarlo.'); }
