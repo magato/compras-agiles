@@ -50,7 +50,9 @@ function normalizarOC(d, resumen, previo) {
   const c = d.Comprador || {};
   const f = d.Fechas || {};
   const tipo = String(d.Tipo || d.CodigoTipo || tipoDeCodigo(cod) || '').toUpperCase();
-  const licitacion = d.CodigoLicitacion || '';
+  // En las OC de Compra Ágil el código de origen suele venir solo en el nombre
+  const licitacion = String(d.CodigoLicitacion || '').trim() ||
+    ((String(d.Nombre || resumen.Nombre || '') + ' ' + String(d.Descripcion || '')).match(/\b\d+-\d+-COT\d{2}\b/i) || [''])[0].toUpperCase();
   const items = ((d.Items && d.Items.Listado) || []).map((i) => ({
     producto: i.Producto || i.NombreProducto || '',
     categoria: i.Categoria || '',
