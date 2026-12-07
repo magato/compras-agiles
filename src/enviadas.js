@@ -20,7 +20,7 @@ const CODIGO_CA = /^\d+-\d+-COT\d{2}$/i;
 // Estados de la Compra Ágil (estado.codigo en la API v2) que ya tienen resultado
 const CON_RESULTADO = new Set(['proveedor_seleccionado', 'oc_emitida', 'desierta', 'cancelada']);
 const GLOSAS = { publicada: 'Publicada', cerrada: 'Cerrada', proveedor_seleccionado: 'Proveedor seleccionado', oc_emitida: 'OC emitida', desierta: 'Desierta', cancelada: 'Cancelada' };
-const MAX_REFRESCO = 15; // detalles por ejecución para seguir las ya registradas
+const MAX_REFRESCO = 30; // detalles por ejecución para seguir las ya registradas
 const DIAS_COLA = 4; // una compra cerrada que no se alcanzó a revisar en 4 días se descarta
 const DIAS_SEGUIR_RESULTADO = 3; // con resultado, se revisa 1 vez al día unos días más (por la OC)
 
@@ -254,7 +254,7 @@ async function revisarEnviadas({ rapida = false } = {}) {
   // Las registradas cuyo detalle hay que traer o actualizar (las recién registradas, primero)
   const pendientes = Object.values(db.enviadas).filter((r) => vencida(r))
     .sort((a, b) => (a.consultada ? 1 : 0) - (b.consultada ? 1 : 0) || String(a.consultada).localeCompare(String(b.consultada)))
-    .slice(0, rapida ? 5 : MAX_REFRESCO);
+    .slice(0, rapida ? 20 : MAX_REFRESCO);
   let refrescadas = 0;
   await Promise.allSettled(pendientes.map(async (r) => {
     try { if (await traerDetalle(r)) refrescadas++; } catch (e) { if (e.codigo === 'tiempo') throw e; console.warn(`[enviadas] ${r.codigo}: ${e.message}`); }
@@ -280,6 +280,8 @@ async function revisarEnviadas({ rapida = false } = {}) {
 // Abiertos / cerrados / con resultados publicados (igual que en el escritorio de Mercado Público)
 function categoria(r) {
   const i = r.info || {};
+  // Registrada (o importada) sin datos todavía y que ya no está en el listado de abiertas: cerró
+  if (!r.info && !r.oc && !store.db.compras[r.codigo]) return 'cerrados';
   if (CON_RESULTADO.has(i.estado) || (i.proveedores || []).some((p) => p.seleccionado) || r.oc) return 'resultados';
   if ((!i.estado || i.estado === 'publicada') && (!i.fechaCierre || i.fechaCierre > ahoraChile())) return 'abiertos';
   return 'cerrados';
