@@ -49,6 +49,7 @@ function publicar() {
       sectores: c.sectores, convocatoria: c.convocatoria, documentos: c.documentos, url: c.url,
       urlPostular: cfg.urlPostular.replace('{codigo}', encodeURIComponent(c.codigo)),
       ofertas: c.ofertas,
+      ofertasAl: c.ofertasAl || null,
       texto: d ? `${d.descripcion.slice(0, 300)} ${d.productos.map((p) => p.nombre).join(' ')}`.trim() : '',
       det: !!d,
       ...(vetada ? { vetada } : {}),
@@ -56,7 +57,9 @@ function publicar() {
     if (d) escribir(path.join('detalle', archivo(c.codigo)), d);
   }
   const generado = new Date().toISOString();
-  escribir('compras.enc', { generado, palabrasVetadas: filtro.palabras, items });
+  // prioridadHoras: el sitio muestra el número de cotizaciones solo en las que cierran dentro de
+  // esa ventana (son las que se refrescan en cada ejecución; ver sync.refrescarPorCerrar)
+  escribir('compras.enc', { generado, palabrasVetadas: filtro.palabras, prioridadHoras: cfg.ofertasPrioridad.max > 0 ? cfg.ofertasPrioridad.horas : 0, items });
 
   // Cada OC lleva los adjuntos de la Compra Ágil de origen (si se conoce su detalle) y los
   // enlaces para aceptarla o rechazarla y para ver/descargar los adjuntos en Mercado Público
