@@ -246,53 +246,6 @@
   .cuenta.pulso { animation: pulso .6s ease-out 2; }
   @keyframes pulso { 50% { transform: scale(1.25); } }
 
-  /* ─── Compras Ágiles Enviadas ─── */
-  .cuenta.info { background: var(--brand); }
-  @media (max-width: 600px) { nav { flex-wrap: wrap; row-gap: 12px; } }
-  .e-tabs { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
-  .e-tab { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 8px 12px; font: inherit; font-size: 13.5px; cursor: pointer; color: #3f4743; text-align: left; }
-  .e-tab b { display: inline-block; min-width: 22px; margin-left: 6px; padding: 0 6px; border-radius: 10px; background: var(--bg); text-align: center; font-variant-numeric: tabular-nums; }
-  .e-tab:hover { border-color: #c8cdc6; }
-  .e-tab.on { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; }
-  .e-tab.on b { background: rgba(255,255,255,.22); }
-  .e-tab-nota { display: block; margin-top: 3px; font-size: 11.5px; font-weight: 400; color: var(--muted); }
-  .e-tab.on .e-tab-nota { color: rgba(255,255,255,.85); }
-  .e-card { cursor: pointer; }
-  .e-card > * { min-width: 0; }
-  .e-card .tabla-scroll { max-width: 100%; }
-  @media (max-width: 600px) { .e-resumen { grid-template-columns: 1fr 1fr; } .e-tabla th, .e-tabla td { padding: 6px 8px; } .det .kv2 { grid-template-columns: 1fr; } .e-tab { width: 100%; } }
-  .e-card .acc { cursor: default; }
-  .e-card.abierta { background: #fafbf9; }
-  .est.e-sel { background: #e9f8ef; color: #0a6b35; }
-  .tag.yo { background: #ede9fe; color: #5b21b6; font-weight: 600; }
-  .tag.pend { background: var(--warn-soft); color: var(--warn); }
-  .e-resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-bottom: 12px; }
-  .e-resumen > div { background: #fff; padding: 10px 12px; }
-  .e-resumen b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
-  .e-resumen span { font-size: 12px; color: var(--muted); }
-  .e-caja { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; }
-  .e-caja.gana { border-color: #86d3a4; background: #effaf3; }
-  .e-caja.pierde { border-color: #f3c7a1; background: #fff8f1; }
-  .e-caja h4 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
-  .e-caja .links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-  .e-tabla tr.yo td { background: #f5f3ff; }
-  .e-tabla tr.sel td { background: #effaf3; }
-  .e-tabla tr.inad td { color: var(--muted); }
-  .e-tabla td.num, .e-tabla th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .e-tabla .det { margin: 4px 0 8px; background: #fff; }
-  .barra-pos { position: relative; height: 10px; background: var(--bg); border-radius: 5px; margin: 8px 0 4px; }
-  .barra-pos i { position: absolute; top: -3px; width: 4px; height: 16px; border-radius: 2px; background: #9aa39f; transform: translateX(-2px); }
-  .barra-pos i.yo { background: #6d28d9; width: 6px; transform: translateX(-3px); z-index: 1; }
-  .barra-pos i.sel { background: var(--brand); }
-  dialog.e-dlg { border: 0; border-radius: 14px; padding: 0; width: min(520px, calc(100vw - 24px)); box-shadow: 0 20px 50px rgba(0,0,0,.25); }
-  dialog.e-dlg::backdrop { background: rgba(0,0,0,.35); }
-  .e-dlg form { padding: 20px 22px; }
-  .e-dlg h3 { margin: 0 0 4px; font-size: 17px; }
-  .e-dlg label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 5px; }
-  .e-dlg input, .e-dlg textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; font: inherit; }
-  .e-dlg textarea { min-height: 60px; resize: vertical; }
-  .e-dlg .pie { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
-  .e-dlg .err { color: var(--danger); font-size: 13px; min-height: 18px; margin-top: 8px; }
 </style>
 </head>
 <body>
@@ -318,7 +271,6 @@
   <h1>Compras Ágiles <span>Mercado Público</span></h1>
   <nav>
     <button data-v="buscar" class="on">Compras Ágiles</button>
-    <button data-v="enviadas" title="Compras Ágiles en las que tu empresa envió una cotización">Compras Ágiles Enviadas<span class="cuenta info" id="envCuenta" aria-hidden="true" hidden></span></button>
     <button data-v="ordenes">Órdenes de compra<span class="cuenta" id="ocCuenta" aria-hidden="true" hidden></span></button>
     <button data-v="estado">Estado y alertas</button>
   </nav>
@@ -391,60 +343,6 @@
 </main>
 </section>
 
-
-<!-- ─── COMPRAS ÁGILES ENVIADAS ─── -->
-<section class="view" id="v-enviadas"><div class="wrap" style="max-width:1200px">
-<div class="panel">
-  <h2>Compras Ágiles Enviadas <span class="sp"></span><button class="btn" id="eImportar" type="button" title="Pega los códigos COT copiados desde tu escritorio de Mercado Público">Importar códigos</button> <button class="btn primary" id="eNueva" type="button">+ Registrar cotización enviada</button></h2>
-  <div class="e-tabs" id="eTabs" role="tablist">
-    <button class="e-tab on" data-cat="abiertos" role="tab">Procesos en los que participaste que siguen abiertos<b id="eN-abiertos">0</b><small class="e-tab-nota">Solo las que registras con «Ya coticé» o «Importar códigos»</small></button>
-    <button class="e-tab" data-cat="cerrados" role="tab">Procesos en los que participaste ya cerrados<b id="eN-cerrados">0</b><small class="e-tab-nota">Registradas y detectadas al cierre, aún sin proveedor seleccionado</small></button>
-    <button class="e-tab" data-cat="resultados" role="tab">Procesos en los que participaste con resultados publicados<b id="eN-resultados">0</b><small class="e-tab-nota">Con proveedor seleccionado, desiertas, canceladas o con OC</small></button>
-    <button class="e-tab" data-cat="todas" role="tab">Todas<b id="eN-todas">0</b></button>
-  </div>
-  <div class="summary">
-    <input type="text" id="eQ" placeholder="Buscar por código, nombre, organismo o proveedor…" style="max-width:380px">
-    <div class="sp"></div>
-    <select id="eOrden" style="width:auto" aria-label="Ordenar por">
-      <option value="cierre_desc">Cierre más reciente</option>
-      <option value="cierre_asc">Cierre más antiguo</option>
-      <option value="monto_desc">Mayor monto cotizado</option>
-      <option value="ofertas_desc">Más cotizaciones recibidas</option>
-    </select>
-  </div>
-  <div id="eLista"></div>
-  <p class="meta" id="eNota" style="padding:4px 16px 14px;margin:0"></p>
-</div></div></section>
-
-<dialog class="e-dlg" id="eDlg">
-  <form method="dialog" id="eForm" novalidate>
-    <h3>Registrar cotización enviada</h3>
-    <p class="meta" style="margin:0">Queda en la sección <b>Compras Ágiles Enviadas</b> y se sigue sola hasta que publique resultados.</p>
-    <label for="eCodigo">Código de la Compra Ágil</label>
-    <input id="eCodigo" placeholder="ej: 1057539-228-COT26" autocomplete="off" required>
-    <label for="eMonto">Monto total cotizado (CLP, con impuestos)</label>
-    <input id="eMonto" inputmode="numeric" placeholder="ej: 1.250.000" autocomplete="off">
-    <label for="eDoc">Enlace al documento de la cotización (PDF o Word)</label>
-    <input id="eDoc" type="url" placeholder="https://drive.google.com/…" autocomplete="off">
-    <div class="meta" style="margin-top:4px">Sube el archivo a Google Drive, OneDrive o Dropbox y pega aquí el enlace para compartir. Mercado Público no permite descargar las cotizaciones desde su API.</div>
-    <label for="eNotaTxt">Nota (opcional)</label>
-    <textarea id="eNotaTxt" maxlength="500" placeholder="ej: incluye despacho, plazo 5 días"></textarea>
-    <div class="err" id="eErr" role="alert"></div>
-    <div class="pie"><button class="btn" value="cancel" type="button" id="eCancelar">Cancelar</button><button class="btn primary" type="submit">Guardar</button></div>
-  </form>
-</dialog>
-
-<dialog class="e-dlg" id="iDlg">
-  <form method="dialog" id="iForm" novalidate>
-    <h3>Importar Compras Ágiles en las que cotizaste</h3>
-    <p class="meta" style="margin:0">En Mercado Público abre la página de Compra Ágil donde ves tus procesos (abiertos, ya cerrados y con resultados publicados), selecciona todo el texto (Ctrl+A), cópialo y pégalo aquí. Se toman solo los códigos tipo <b>1057539-228-COT26</b>; lo demás se ignora.</p>
-    <label for="iTexto">Texto o lista de códigos</label>
-    <textarea id="iTexto" rows="8" placeholder="2791-185-COT26&#10;5586-1057-COT26&#10;…"></textarea>
-    <div class="meta" id="iCuenta" style="margin-top:4px"></div>
-    <div class="err" id="iErr" role="alert"></div>
-    <div class="pie"><button class="btn" type="button" id="iCancelar">Cancelar</button><button class="btn primary" type="submit">Importar</button></div>
-  </form>
-</dialog>
 
 <!-- ─── ÓRDENES DE COMPRA ─── -->
 <section class="view" id="v-ordenes">
@@ -553,13 +451,6 @@ let LLAVE = null;
 async function sha256hex(t) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join(''); }
 async function descifrarCon(key, txt) { const raw = b64(txt.trim()); return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, key, raw.slice(12))); }
 const importar = (raw) => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt', 'encrypt']);
-// Mismo formato que src/cifrado.js: base64( iv[12] | datos | tag[16] )
-async function cifrarTexto(obj) {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, LLAVE, new TextEncoder().encode(JSON.stringify(obj))));
-  const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12);
-  return aB64(out);
-}
 async function leerCifrado(ruta) {
   const r = await fetch(ruta, { cache: 'no-cache' });
   if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -858,7 +749,7 @@ async function verDetalle(btn, codigo) {
       <div>Adjuntos</div><div>${listaDocs(d.documentos, c.urlPostular || urlPostular(c.codigo))}</div>
     </div>
     <div class="acc"><a class="btn primary" href="${esc(c.urlPostular || urlPostular(c.codigo))}" target="_blank" rel="noopener">📝 Postular (cotizar) en Mercado Público</a>
-      <span class="meta">Descarga los anexos, complétalos y envía tu cotización allá. Después usa “Ya coticé” para registrarla aquí.</span></div>`;
+      <span class="meta">Descarga los anexos, complétalos y envía tu cotización allá.</span></div>`;
   card.appendChild(div);
 }
 // Compras Ágiles visitadas con el botón IR: { codigo: fecha en ms }. Se guardan en este navegador
@@ -932,7 +823,6 @@ function buscar() {
   pintarSectores(conteo); activosCompras();
   const nombreSector = Object.fromEntries(SECTORES.map((s) => [s.id, s.nombre]));
   const items = res.slice((page - 1) * 50, page * 50);
-  const yaEnviadas = registradas();
   $('#lista').innerHTML = items.length ? items.map((c) => `
     <article class="card">
       <div>
@@ -944,7 +834,7 @@ function buscar() {
           <span class="tag">Publicada ${fmtFecha(c.fechaPublicacion)}</span>
           ${c.documentos ? `<span class="tag">${c.documentos} adjunto${c.documentos > 1 ? 's' : ''}</span>` : ''}
         </div>
-        <div class="acc"><a class="ir${visitadas[c.codigo] ? ' visitada' : ''}" data-ir="${esc(c.codigo)}" href="https://compra-agil.mercadopublico.cl/resumen-cotizacion/${encodeURIComponent(c.codigo)}" target="_blank" rel="noopener" title="${visitadas[c.codigo] ? 'Ya la visitaste · ' : ''}Abrir en Compra Ágil de Mercado Público">IR</a><button class="sharebtn" data-share="${esc(c.codigo)}" title="Compartir por WhatsApp u otra app">${ICONO_WA}Compartir</button><button class="linkbtn" data-cod="${esc(c.codigo)}">Ver detalle</button>${yaEnviadas.has(c.codigo) ? `<button class="tag yo" data-enviada="${esc(c.codigo)}" style="border:0;cursor:pointer" title="Ver en Compras Ágiles Enviadas">✓ Cotizada</button>` : `<button class="linkbtn" data-cotice="${esc(c.codigo)}" title="Registrar que enviaste una cotización (monto y documento)">Ya coticé</button>`}</div>
+        <div class="acc"><a class="ir${visitadas[c.codigo] ? ' visitada' : ''}" data-ir="${esc(c.codigo)}" href="https://compra-agil.mercadopublico.cl/resumen-cotizacion/${encodeURIComponent(c.codigo)}" target="_blank" rel="noopener" title="${visitadas[c.codigo] ? 'Ya la visitaste · ' : ''}Abrir en Compra Ágil de Mercado Público">IR</a><button class="sharebtn" data-share="${esc(c.codigo)}" title="Compartir por WhatsApp u otra app">${ICONO_WA}Compartir</button><button class="linkbtn" data-cod="${esc(c.codigo)}">Ver detalle</button></div>
       </div>
       <div class="right">
         ${c.montoCLP != null ? `<div class="monto">${clp(c.montoCLP)}</div>` : '<div class="monto na">Monto no informado</div>'}
@@ -957,13 +847,6 @@ function buscar() {
   document.querySelectorAll('a.ir[data-ir]').forEach((a) => { a.onclick = a.onauxclick = () => marcarVisitada(a); });
   const porCodigo = new Map(items.map((c) => [c.codigo, c]));
   document.querySelectorAll('.sharebtn[data-share]').forEach((b) => b.onclick = () => compartirCompra(porCodigo.get(b.dataset.share)));
-  document.querySelectorAll('[data-cotice]').forEach((b) => b.onclick = () => abrirRegistro(b.dataset.cotice));
-  document.querySelectorAll('[data-enviada]').forEach((b) => b.onclick = () => {
-    eAbierta = b.dataset.enviada; eCat = 'todas';
-    document.querySelectorAll('.e-tab').forEach((x) => x.classList.toggle('on', x.dataset.cat === 'todas'));
-    document.querySelector('nav button[data-v="enviadas"]').click(); buscarEnviadas();
-    const card = document.querySelector(`.e-card[data-e="${CSS.escape(eAbierta)}"]`); if (card) card.scrollIntoView({ block: 'center' });
-  });
   paginador($('#pager'), res.length, page, (p) => { page = p; buscar(); });
 }
 
@@ -1339,7 +1222,6 @@ function pintarEstado(e) {
     <div>Empresa</div><div>${e.proveedor ? esc(`${e.proveedor.nombre || ''} (código ${e.proveedor.codigo})`) : e.ocActivo ? 'Configurada por código de proveedor' : si(false)}</div>
     <div>Monitor de órdenes de compra</div><div>${e.ocActivo ? `<span class="ok">Activo</span> · última revisión ${fmtFecha(e.ultimaRevisionOC)}` : si(false)}${e.errorOC ? ` <span class="no">(${esc(e.errorOC)})</span>` : ''}</div>
     <div>Historial de órdenes</div><div>${e.ordenes} órdenes${h.hasta ? ` · descargado hasta ${fmtDia(h.hasta + 'T12:00:00')}${h.completo ? ' (completo)' : ` (avanzando hacia ${e.diasHistorialOC} días atrás)`}` : ''}${h.error && !h.completo ? ` <span class="meta">· último problema: ${esc(h.error)}</span>` : ''}</div>
-    ${e.mensajeEnviadas ? `<div>Compras Ágiles Enviadas</div><div>${esc(e.mensajeEnviadas)}</div>` : ''}
     <div>Órdenes que se avisan</div><div>${e.ocSoloCompraAgil ? 'Solo las de Compra Ágil (tipo AG)' : 'Todas'}</div>
     <div>Email</div><div>${si(e.canales.email)}</div>
     <div>WhatsApp (CallMeBot)</div><div>${si(e.canales.whatsapp)}</div>
@@ -1347,411 +1229,14 @@ function pintarEstado(e) {
     <div>Avisos en este navegador</div><div id="filaAvisos">${filaAvisos()}</div>`;
 }
 
-// ═══ COMPRAS ÁGILES ENVIADAS ═══
-// Datos: data/enviadas.enc (los arma src/enviadas.js). Las cotizaciones que se registran aquí se
-// guardan primero en este navegador ("pendientes") y se mandan cifradas a GitHub con el botón
-// "Actualizar ahora"; al volver los datos con el registro, dejan de estar pendientes.
-let ENVIADAS = [], ENV_META = {}, eCat = 'abiertos', eAbierta = null;
-const PEND_KEY = 'ca-enviadas-pendientes';
-try { localStorage.removeItem('ca-tablero-mp'); } catch {} // dato que guardaba la extensión (ya no se usa)
-const CODIGO_CA = /^\d+-\d+-COT\d{2}$/i;
-const TABS = { abiertos: 'que siguen abiertos', cerrados: 'ya cerrados', resultados: 'con resultados publicados' };
-const leerPend = () => { try { return JSON.parse(localStorage.getItem(PEND_KEY) || '[]') || []; } catch { return []; } };
-const guardarPend = (l) => { try { localStorage.setItem(PEND_KEY, JSON.stringify(l)); } catch {} };
-const urlMiCotizacion = (cod) => `https://compra-agil.mercadopublico.cl/resumen-cotizacion/${encodeURIComponent(cod)}`;
-const urlFicha = (cod) => `https://buscador.mercadopublico.cl/ficha?code=${encodeURIComponent(cod)}`;
-const pct = (a, b) => (a != null && b ? `${Math.round((a / b) * 100)}%` : '');
-
-// Saca de pendientes lo que ya llegó publicado desde GitHub
-function depurarPendientes() {
-  const porCod = new Map(ENVIADAS.map((x) => [x.codigo, x]));
-  const quedan = leerPend().filter((p) => {
-    const s = porCod.get(p.codigo);
-    if (p.accion === 'quitar') return !!(s && s.origenes.includes('manual'));
-    return !(s && s.registro && s.registro.fecha === p.fecha);
-  });
-  guardarPend(quedan);
-  return quedan;
-}
-
-// Une lo publicado con lo pendiente de este navegador
-function itemsEnviadas() {
-  const pend = depurarPendientes();
-  const map = new Map(ENVIADAS.map((x) => [x.codigo, { ...x }]));
-  for (const p of pend) {
-    if (p.accion === 'quitar') {
-      const s = map.get(p.codigo);
-      if (s) { s.origenes = s.origenes.filter((o) => o !== 'manual'); s.registro = null; if (!s.origenes.length) map.delete(p.codigo); }
-      continue;
-    }
-    const c = COMPRAS.find((x) => x.codigo === p.codigo);
-    const s = map.get(p.codigo) || {
-      codigo: p.codigo, origenes: [], proveedores: [], url: urlFicha(p.codigo),
-      ...(c ? { nombre: c.nombre, organismo: c.organismo, region: c.region, montoCLP: c.montoCLP, fechaCierre: c.fechaCierre, fechaPublicacion: c.fechaPublicacion, ofertas: c.ofertas, estado: 'publicada', estadoGlosa: 'Publicada' } : {}),
-      categoria: c || !p.codigo ? 'abiertos' : 'cerrados',
-    };
-    s.registro = { monto: p.monto, documento: p.documento, nota: p.nota, fecha: p.fecha, usuario: p.usuario };
-    if (!(s.proveedores || []).some((x) => x.nuestra)) s.nuestroMonto = p.monto;
-    if (!s.origenes.includes('manual')) s.origenes = [...s.origenes, 'manual'];
-    s.pendiente = p.enviado ? 'enviando' : 'local';
-    map.set(p.codigo, s);
-  }
-  // "Abiertos" se recalcula con la hora actual (una compra puede haber cerrado desde la publicación)
-  const ahora = horaChile();
-  for (const s of map.values()) if (s.categoria === 'abiertos' && s.fechaCierre && s.fechaCierre <= ahora) s.categoria = 'cerrados';
-  return [...map.values()];
-}
-
-function claseEstadoCA(e) { return { publicada: 'e-pend', cerrada: 'e-rec', proveedor_seleccionado: 'e-sel', oc_emitida: 'e-sel', desierta: 'e-can', cancelada: 'e-can' }[e] || ''; }
-const seleccionado = (x) => (x.proveedores || []).find((p) => p.seleccionado) || null;
-const validas = (x) => (x.proveedores || []).filter((p) => !p.inadmisible && p.total != null);
-
-function filtrarEnviadas(todas) {
-  const q = norm($('#eQ').value).trim();
-  let l = eCat === 'todas' ? todas : todas.filter((x) => x.categoria === eCat);
-  if (q) l = l.filter((x) => norm([x.codigo, x.nombre, x.organismo, x.region, ...(x.proveedores || []).map((p) => p.razonSocial + ' ' + p.rut)].join(' ')).includes(q));
-  const o = $('#eOrden').value;
-  const f = (x) => x.fechaCierre || x.registro?.fecha || '';
-  l.sort({
-    cierre_desc: (a, b) => f(b).localeCompare(f(a)),
-    cierre_asc: (a, b) => f(a).localeCompare(f(b)),
-    monto_desc: (a, b) => (b.nuestroMonto || 0) - (a.nuestroMonto || 0),
-    ofertas_desc: (a, b) => (b.ofertas || 0) - (a.ofertas || 0),
-  }[o] || (() => 0));
-  return l;
-}
-
-function pintarCuentaEnviadas(todas) {
-  const n = todas.filter((x) => x.categoria === 'abiertos').length;
-  const el = $('#envCuenta');
-  el.hidden = !n; el.textContent = n;
-  el.parentElement.title = n ? `${n} Compra${n === 1 ? '' : 's'} Ágil${n === 1 ? '' : 'es'} enviada${n === 1 ? '' : 's'} que siguen abiertas` : 'Compras Ágiles en las que tu empresa envió una cotización';
-}
-
-function buscarEnviadas() {
-  const todas = itemsEnviadas();
-  for (const k of ['abiertos', 'cerrados', 'resultados']) $('#eN-' + k).textContent = todas.filter((x) => x.categoria === k).length;
-  $('#eN-todas').textContent = todas.length;
-  pintarCuentaEnviadas(todas);
-  const l = filtrarEnviadas(todas);
-  const vacio = !todas.length
-    ? `Aún no hay Compras Ágiles enviadas. Usa <b>+ Registrar cotización enviada</b> (o el botón <b>Ya coticé</b> en cada compra) cuando envíes una cotización.${ENV_META.deteccion ? ' Las que cierran con tu cotización también se agregan solas.' : ''}`
-    : eCat === 'todas' ? 'No hay resultados con esta búsqueda.'
-    : eCat === 'abiertos' && !$('#eQ').value.trim() ? 'No hay procesos abiertos registrados. Mientras una Compra Ágil está abierta, Mercado Público no informa quién cotizó, así que aquí solo aparecen las que registras con <b>Ya coticé</b>, <b>+ Registrar cotización enviada</b> o <b>Importar códigos</b>.'
-    : `No hay procesos en los que participaste ${TABS[eCat]}.`;
-  $('#eLista').innerHTML = l.length ? l.map(tarjetaEnviada).join('') : `<div class="empty">${vacio}</div>`;
-  if (eAbierta) { const card = document.querySelector(`.e-card[data-e="${CSS.escape(eAbierta)}"]`); if (card) abrirEnviada(card, true); }
-  $('#eNota').innerHTML = ENV_META.deteccion
-    ? 'Se agregan solas: las que registras aquí, las Compras Ágiles que cierran con una cotización de tu empresa (se revisan al cerrar) y las que terminan en una orden de compra para tu empresa. Mientras un proceso está abierto, Mercado Público solo informa cuántas cotizaciones lleva; los montos de las demás se ven desde el cierre.'
-    : 'Se agregan las que registras aquí y las que terminan en una orden de compra para tu empresa. Mientras un proceso está abierto, Mercado Público solo informa cuántas cotizaciones lleva; los montos de las demás se ven desde el cierre.';
-}
-
-function tarjetaEnviada(x) {
-  const sel = seleccionado(x);
-  const origen = [x.origenes.includes('manual') && 'Registrada', x.origenes.includes('detectada') && 'Detectada al cierre', x.origenes.includes('oc') && 'Con orden de compra'].filter(Boolean);
-  const resultado = x.categoria !== 'resultados' ? ''
-    : sel ? `<div class="meta" style="margin-top:4px">Seleccionado: <b style="color:${sel.nuestra ? '#5b21b6' : 'var(--ink)'}">${esc(sel.razonSocial)}${sel.nuestra ? ' (tu empresa)' : ''}</b>${sel.total != null ? ' · ' + clp(sel.total) : ''}</div>`
-    : x.oc ? `<div class="meta" style="margin-top:4px">Seleccionado: <b style="color:#5b21b6">tu empresa</b> · OC ${esc(x.oc.codigo)}</div>`
-    : `<div class="meta" style="margin-top:4px">${esc(x.estadoGlosa || 'Con resultado')}</div>`;
-  return `
-    <article class="card e-card" data-e="${esc(x.codigo)}" tabindex="0" aria-expanded="false">
-      <div>
-        <h3><a href="${esc(x.url || urlFicha(x.codigo))}" target="_blank" rel="noopener">${esc(x.nombre || x.codigo)}</a></h3>
-        <div class="meta">${esc(x.codigo)}${x.organismo ? ' · ' + esc(x.organismo) : ''}${x.region ? ' · ' + esc(x.region) : ''}</div>
-        <div class="tags">
-          ${x.estado ? `<span class="est ${claseEstadoCA(x.estado)}">${esc(x.estadoGlosa || x.estado)}</span>` : ''}
-          ${origen.map((o) => `<span class="tag">${o}</span>`).join('')}
-          ${x.pendiente ? `<span class="tag pend" title="${x.pendiente === 'enviando' ? 'Se está guardando en la plataforma' : 'Guardada solo en este navegador'}">${x.pendiente === 'enviando' ? 'Guardando…' : 'Solo en este navegador'}</span>` : ''}
-          ${x.registro && x.registro.documento ? '<span class="tag s">Con documento</span>' : ''}
-        </div>
-        ${resultado}
-      </div>
-      <div class="right">
-        ${x.nuestroMonto != null ? `<div class="monto" title="Monto de tu cotización">${clp(x.nuestroMonto)}</div><div class="meta">tu cotización${x.montoCLP ? ` · ${pct(x.nuestroMonto, x.montoCLP)} del presupuesto` : ''}</div>` : '<div class="monto na">Monto no registrado</div>'}
-        <div class="cierre">${x.categoria === 'abiertos' ? badgeCierre(x.fechaCierre) : `<span class="badge">${x.fechaCierre ? 'Cerró ' + fmtDia(x.fechaCierre) : 'Cerrada'}</span>`}</div>
-        ${x.montoCLP != null ? `<div class="meta">Presupuesto ${clp(x.montoCLP)}</div>` : ''}
-      </div>
-    </article>`;
-}
-
-// ─── Detalle de una Compra Ágil enviada ───
-function bloqueTuCotizacion(x) {
-  const r = x.registro || {};
-  const mia = (x.proveedores || []).find((p) => p.nuestra);
-  return `<div class="e-caja">
-    <h4>Tu cotización</h4>
-    <div><b style="font-size:16px">${x.nuestroMonto != null ? clp(x.nuestroMonto) : 'Monto no registrado'}</b>
-      ${x.montoCLP && x.nuestroMonto != null ? `<span class="meta"> · ${pct(x.nuestroMonto, x.montoCLP)} del presupuesto disponible (${clp(x.montoCLP)})</span>` : ''}</div>
-    ${mia && r.monto != null && r.monto !== mia.total ? `<div class="meta">Registraste ${clp(r.monto)}; Mercado Público informa ${clp(mia.total)}.</div>` : ''}
-    ${mia ? `<div class="meta">Neto ${clp(mia.neto) || '–'} · ${esc(mia.nombreImpuesto || 'Impuesto')} ${clp(mia.impuesto) || '–'}${mia.despacho ? ' · Despacho ' + clp(mia.despacho) : ''}${mia.fecha ? ' · enviada ' + fmtFecha(mia.fecha) : ''}</div>` : ''}
-    ${r.nota ? `<div class="meta">Nota: ${esc(r.nota)}</div>` : ''}
-    <div class="links">
-      ${r.documento ? `<a class="btn" href="${esc(r.documento)}" target="_blank" rel="noopener">📄 Ver cotización enviada (documento)</a>` : ''}
-      <a class="btn" href="${esc(urlMiCotizacion(x.codigo))}" target="_blank" rel="noopener">Ver mi cotización en Mercado Público</a>
-      ${x.oc ? `<button class="btn" data-ir-oc="${esc(x.oc.codigo)}">Ver orden de compra ${esc(x.oc.codigo)}</button>` : ''}
-      <button class="linkbtn" data-editar="${esc(x.codigo)}">${x.origenes.includes('manual') ? 'Editar registro' : 'Agregar monto o documento'}</button>
-      ${x.origenes.includes('manual') ? `<button class="linkbtn" data-quitar="${esc(x.codigo)}" style="color:var(--danger)">Quitar registro</button>` : ''}
-    </div>
-    ${!r.documento && x.origenes.includes('manual') ? '<div class="meta" style="margin-top:6px">Sin documento: usa “Editar registro” para agregar el enlace al PDF o Word de la cotización.</div>' : ''}
-  </div>`;
-}
-
-function bloqueCompetencia(x) {
-  const v = validas(x).slice().sort((a, b) => a.total - b.total);
-  const n = x.ofertas ?? (x.proveedores || []).length;
-  const resumen = (celdas) => `<div class="e-resumen">${celdas.map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join('')}</div>`;
-  if (!v.length) {
-    return resumen([[n != null ? n : '–', 'cotizaciones recibidas'], [x.nuestroMonto != null ? clp(x.nuestroMonto) : '–', 'tu monto'], [x.montoCLP != null ? clp(x.montoCLP) : '–', 'presupuesto disponible']]) +
-      `<p class="meta" style="margin:0 0 12px">${x.categoria === 'abiertos'
-        ? `Mientras el proceso esté abierto, Mercado Público mantiene en reserva los montos de las demás cotizaciones; solo informa cuántas lleva${n != null ? ` (${n} al ${fmtFecha(ENV_META.generado)})` : ''}. Al cerrar aparecerán aquí los proveedores y sus montos.`
-        : 'Mercado Público todavía no informa las cotizaciones de este proceso. Se vuelve a consultar cada hora.'}</p>`;
-  }
-  const montos = v.map((p) => p.total);
-  const min = montos[0], max = montos.at(-1), prom = montos.reduce((a, b) => a + b, 0) / montos.length;
-  const mia = v.find((p) => p.nuestra);
-  const lugar = mia ? v.indexOf(mia) + 1 : null;
-  const escala = (m) => (max === min ? 50 : 4 + ((m - min) / (max - min)) * 92);
-  return resumen([
-    [n, 'cotizaciones recibidas'],
-    [clp(min), 'más baja'], [clp(Math.round(prom)), 'promedio'], [clp(max), 'más alta'],
-    ...(mia ? [[`${lugar}.º de ${v.length}`, 'tu lugar por precio (1.º = más barata)']] : []),
-  ]) + `<div class="e-caja"><h4>Montos con los que se compite</h4>
-      <div class="barra-pos" aria-hidden="true">${v.map((p) => `<i class="${p.nuestra ? 'yo' : p.seleccionado ? 'sel' : ''}" style="left:${escala(p.total)}%" title="${esc(p.razonSocial)}: ${clp(p.total)}"></i>`).join('')}</div>
-      <div class="c-escala"><span>${clp(min)}</span><span>${clp(max)}</span></div>
-      ${mia ? `<div class="meta" style="margin-top:6px">${lugar === 1 ? 'Tu cotización fue la <b>más baja</b>' : `Tu cotización quedó <b>${clp(mia.total - min)}</b> (${Math.round(((mia.total - min) / min) * 100)}%) sobre la más baja`}.</div>` : ''}
-    </div>`;
-}
-
-function tablaProveedores(x, conDetalle) {
-  const provs = (x.proveedores || []).slice().sort((a, b) => (a.inadmisible - b.inadmisible) || ((a.total ?? 1e15) - (b.total ?? 1e15)));
-  if (!provs.length) return '';
-  const mio = (x.proveedores || []).find((p) => p.nuestra);
-  return `<div class="e-caja" style="padding:0"><h4 style="padding:10px 12px 0">Proveedores que cotizaron (${provs.length})</h4><div class="tabla-scroll"><table class="e-tabla">
-    <thead><tr><th>#</th><th>Proveedor</th><th class="num">Monto total</th>${mio ? '<th class="num">vs. la tuya</th>' : ''}<th>Estado</th>${conDetalle ? '<th></th>' : ''}</tr></thead><tbody>
-    ${provs.map((p, i) => `<tr class="${p.nuestra ? 'yo' : ''} ${p.seleccionado ? 'sel' : ''} ${p.inadmisible ? 'inad' : ''}">
-      <td>${p.inadmisible ? '–' : i + 1}</td>
-      <td><b>${esc(p.razonSocial || 'Proveedor')}</b>${p.nuestra ? ' <span class="tag yo">Tu empresa</span>' : ''}<div class="meta">${esc(p.rut)}${p.emt ? ' · EMT' : ''}</div></td>
-      <td class="num">${p.total != null ? clp(p.total) : '–'}</td>
-      ${mio ? `<td class="num">${p.nuestra || p.total == null || mio.total == null ? '' : `<span style="color:${p.total < mio.total ? 'var(--danger)' : 'var(--brand)'}">${p.total < mio.total ? '−' : '+'}${clp(Math.abs(p.total - mio.total))}</span>`}</td>` : ''}
-      <td>${p.seleccionado ? '<span class="est e-sel">Seleccionado</span>' : p.inadmisible ? `<span class="est e-can" title="${esc(p.justificacion)}">Inadmisible</span>` : '<span class="est">Válida</span>'}</td>
-      ${conDetalle ? `<td class="nw"><button class="linkbtn" data-verprov="${esc(p.idCotizacion || p.rut)}">Ver detalle</button></td>` : ''}
-    </tr>`).join('')}</tbody></table></div></div>`;
-}
-
-function bloqueResultado(x) {
-  const sel = seleccionado(x);
-  if (sel) {
-    return `<div class="e-caja ${sel.nuestra ? 'gana' : 'pierde'}"><h4>Proveedor seleccionado</h4>
-      <div><b style="font-size:16px">${esc(sel.razonSocial)}</b>${sel.nuestra ? ' 🎉 <b>¡Tu empresa fue seleccionada!</b>' : ''}</div>
-      <div class="meta">${esc(sel.rut)} · ${sel.total != null ? clp(sel.total) : 'monto no informado'}${sel.motivoSeleccion ? ' · Motivo: ' + esc(sel.motivoSeleccion) : ''}${sel.criterioSeleccion ? ' · Criterio: ' + esc(sel.criterioSeleccion) : ''}</div>
-      <div class="links"><button class="linkbtn" data-verprov="${esc(sel.idCotizacion || sel.rut)}">Ver detalle</button>${x.ordenCompra ? `<span class="meta">Orden de compra: ${esc(x.ordenCompra)}</span>` : ''}</div></div>`;
-  }
-  if (x.oc) return `<div class="e-caja gana"><h4>Proveedor seleccionado</h4><b>Tu empresa</b> · orden de compra ${esc(x.oc.codigo)} (${esc(x.oc.estado || '')})${x.oc.total ? ' · ' + clp(x.oc.total) : ''}</div>`;
-  return `<div class="e-caja pierde"><h4>Resultado</h4><b>${esc(x.estadoGlosa || 'Sin proveedor seleccionado')}</b>${x.estado === 'desierta' ? '<div class="meta">El organismo no seleccionó ninguna cotización.</div>' : ''}</div>`;
-}
-
-function bloqueProceso(x) {
-  if (!x.descripcion && !(x.productos || []).length) return '';
-  return `<details style="margin-top:4px"><summary class="meta" style="cursor:pointer">Detalle de la Compra Ágil (descripción, productos, entrega)</summary>
-    ${x.descripcion ? `<p style="margin-top:8px">${esc(x.descripcion)}</p>` : ''}
-    ${(x.productos || []).length ? `<table><thead><tr><th>Producto solicitado</th><th>Cantidad</th></tr></thead><tbody>${x.productos.map((p) => `<tr><td><b>${esc(p.nombre)}</b>${p.descripcion ? `<div class="meta">${esc(p.descripcion)}</div>` : ''}</td><td>${esc(p.cantidad)} ${esc(p.unidad)}</td></tr>`).join('')}</tbody></table>` : ''}
-    <div class="kv2"><div>Unidad de compra</div><div>${esc(x.unidad || '–')}</div>
-      <div>Entrega</div><div>${esc(x.entrega?.direccion || '–')}${x.entrega?.plazoDias != null ? ` · plazo ${x.entrega.plazoDias} días` : ''}</div>
-      <div>Adjuntos</div><div>${listaDocs(x.documentos, urlPostular(x.codigo))}</div></div>
-  </details>`;
-}
-
-function detalleEnviada(x) {
-  const partes = [];
-  if (x.categoria === 'resultados') partes.push(bloqueResultado(x));
-  partes.push(bloqueCompetencia(x));
-  partes.push(bloqueTuCotizacion(x));
-  if (x.categoria !== 'abiertos') partes.push(tablaProveedores(x, true));
-  partes.push(bloqueProceso(x));
-  partes.push(`<div class="acc"><a class="ir" href="${esc(urlMiCotizacion(x.codigo))}" target="_blank" rel="noopener">IR</a><a class="btn" href="${esc(x.url || urlFicha(x.codigo))}" target="_blank" rel="noopener">Ficha pública en Mercado Público</a>${x.consultada ? `<span class="meta">Consultado ${fmtFecha(x.consultada)}</span>` : ''}</div>`);
-  return partes.join('');
-}
-
-// "Ver detalle" de un proveedor: su cotización + la compra, con acceso al documento
-function detalleProveedor(x, p) {
-  const r = x.registro || {};
-  const doc = p.nuestra
-    ? `${r.documento ? `<a class="btn" href="${esc(r.documento)}" target="_blank" rel="noopener">📄 Abrir documento de tu cotización</a>` : ''}<a class="btn" href="${esc(urlMiCotizacion(x.codigo))}" target="_blank" rel="noopener">Ver tu cotización en Mercado Público</a>`
-    : `<a class="btn" href="${esc(urlMiCotizacion(x.codigo))}" target="_blank" rel="noopener">📄 Ver cotizaciones y adjuntos en Mercado Público</a><a class="btn" href="${esc(x.url || urlFicha(x.codigo))}" target="_blank" rel="noopener">Ficha pública</a>`;
-  return `<div class="det">
-    <div class="kv2" style="margin-top:0">
-      <div>Proveedor</div><div><b>${esc(p.razonSocial)}</b> · ${esc(p.rut)}${p.emt ? ' · Empresa de Menor Tamaño' : ''}</div>
-      <div>Estado</div><div>${p.seleccionado ? '<span class="est e-sel">Seleccionado</span>' : p.inadmisible ? `<span class="est e-can">Inadmisible</span> ${esc(p.justificacion)}` : 'Válida'}</div>
-      ${p.motivoSeleccion || p.criterioSeleccion ? `<div>Selección</div><div>${esc([p.motivoSeleccion, p.criterioSeleccion].filter(Boolean).join(' · '))}</div>` : ''}
-      <div>Monto neto</div><div>${clp(p.neto) || '–'}</div>
-      <div>${esc(p.nombreImpuesto || 'Impuesto')}${p.porcentajeImpuesto != null ? ` (${p.porcentajeImpuesto}%)` : ''}</div><div>${clp(p.impuesto) || '–'}</div>
-      <div>Despacho</div><div>${clp(p.despacho) || '–'}</div>
-      <div>Total</div><div><b>${clp(p.total) || '–'}</b>${x.montoCLP && p.total != null ? ` <span class="meta">(${pct(p.total, x.montoCLP)} del presupuesto)</span>` : ''}</div>
-      <div>Enviada</div><div>${fmtFecha(p.fecha)}${p.vigencia ? ` · vigente hasta ${fmtDia(p.vigencia)}` : ''}</div>
-      <div>Descripción</div><div style="white-space:pre-line">${esc(p.descripcion || '–')}</div>
-      <div>Compra Ágil</div><div>${esc(x.codigo)} · ${esc(x.nombre || '')}<br><span class="meta">${esc(x.organismo || '')}${x.montoCLP != null ? ' · presupuesto ' + clp(x.montoCLP) : ''}${x.fechaCierre ? ' · cerró ' + fmtFecha(x.fechaCierre) : ''}</span></div>
-    </div>
-    <div class="acc" style="flex-wrap:wrap">${doc}</div>
-    ${p.nuestra ? '' : '<div class="meta" style="margin-top:6px">Mercado Público no entrega por su API los archivos que adjunta cada proveedor; se ven en la cotización dentro de Mercado Público.</div>'}
-    ${bloqueProceso(x)}
-  </div>`;
-}
-
-function abrirEnviada(card, forzar) {
-  const cod = card.dataset.e;
-  const abierto = card.querySelector(':scope > .det');
-  if (abierto && !forzar) { abierto.remove(); card.classList.remove('abierta'); card.setAttribute('aria-expanded', 'false'); eAbierta = null; return; }
-  if (abierto) abierto.remove();
-  document.querySelectorAll('.e-card > .det').forEach((d) => { d.parentElement.classList.remove('abierta'); d.parentElement.setAttribute('aria-expanded', 'false'); d.remove(); });
-  const x = itemsEnviadas().find((i) => i.codigo === cod);
-  if (!x) return;
-  const div = document.createElement('div'); div.className = 'det'; div.innerHTML = detalleEnviada(x);
-  card.appendChild(div); card.classList.add('abierta'); card.setAttribute('aria-expanded', 'true'); eAbierta = cod;
-}
-
-$('#eLista').addEventListener('click', (e) => {
-  const t = e.target;
-  const card = t.closest('.e-card');
-  if (!card) return;
-  const cod = card.dataset.e;
-  const x = () => itemsEnviadas().find((i) => i.codigo === cod);
-  if (t.closest('[data-verprov]')) {
-    const id = t.closest('[data-verprov]').dataset.verprov;
-    const it = x(); const p = (it.proveedores || []).find((q) => (q.idCotizacion || q.rut) === id);
-    const fila = t.closest('tr');
-    const sig = fila && fila.nextElementSibling;
-    if (sig && sig.classList.contains('detfila')) { sig.remove(); t.textContent = 'Ver detalle'; return; }
-    if (fila) {
-      const tr = document.createElement('tr'); tr.className = 'detfila';
-      tr.innerHTML = `<td colspan="${fila.children.length}">${detalleProveedor(it, p)}</td>`;
-      fila.after(tr); t.textContent = 'Ocultar detalle';
-    } else {
-      const caja = t.closest('.e-caja'); const ya = caja.querySelector('.det');
-      if (ya) { ya.remove(); t.textContent = 'Ver detalle'; return; }
-      caja.insertAdjacentHTML('beforeend', detalleProveedor(it, p)); t.textContent = 'Ocultar detalle';
-    }
-    return;
-  }
-  if (t.closest('[data-editar]')) { abrirRegistro(x()); return; }
-  if (t.closest('[data-quitar]')) { quitarRegistro(cod); return; }
-  if (t.closest('[data-ir-oc]')) { irAOrdenes(t.closest('[data-ir-oc]').dataset.irOc); return; }
-  if (t.closest('a, button, .det, summary, details')) return;
-  abrirEnviada(card);
-});
-$('#eLista').addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('e-card')) { e.preventDefault(); abrirEnviada(e.target); } });
-$('#eTabs').addEventListener('click', (e) => {
-  const b = e.target.closest('.e-tab'); if (!b) return;
-  eCat = b.dataset.cat; eAbierta = null;
-  document.querySelectorAll('.e-tab').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
-  try { localStorage.setItem('ca-enviadas-tab', eCat); } catch {}
-  buscarEnviadas();
-});
-try { const t = localStorage.getItem('ca-enviadas-tab'); if (t) { eCat = t; document.querySelectorAll('.e-tab').forEach((x) => x.classList.toggle('on', x.dataset.cat === t)); } } catch {}
-let tE; $('#eQ').addEventListener('input', () => { clearTimeout(tE); tE = setTimeout(buscarEnviadas, 150); });
-$('#eOrden').addEventListener('input', buscarEnviadas);
-
-// ─── Registrar / editar / quitar una cotización enviada ───
-const leerMonto = (t) => { const d = String(t || '').replace(/[^0-9]/g, ''); return d ? Number(d) : null; };
-function abrirRegistro(x) {
-  const c = typeof x === 'string' ? { codigo: x } : (x || {});
-  const r = c.registro || {};
-  $('#eCodigo').value = c.codigo || ''; $('#eCodigo').readOnly = !!c.codigo;
-  $('#eMonto').value = r.monto != null ? r.monto.toLocaleString('es-CL') : (c.nuestroMonto != null ? c.nuestroMonto.toLocaleString('es-CL') : '');
-  $('#eDoc').value = r.documento || ''; $('#eNotaTxt').value = r.nota || ''; $('#eErr').textContent = '';
-  $('#eDlg').showModal();
-  (c.codigo ? $('#eMonto') : $('#eCodigo')).focus();
-}
-$('#eNueva').onclick = () => abrirRegistro();
-$('#eCancelar').onclick = () => $('#eDlg').close();
-$('#eMonto').addEventListener('input', (e) => { const n = leerMonto(e.target.value); e.target.value = n != null ? n.toLocaleString('es-CL') : ''; });
-$('#eForm').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const codigo = $('#eCodigo').value.trim().toUpperCase();
-  const documento = $('#eDoc').value.trim();
-  if (!CODIGO_CA.test(codigo)) { $('#eErr').textContent = 'Escribe el código completo de la Compra Ágil, por ejemplo 1057539-228-COT26.'; return; }
-  if (documento && !/^https:\/\/\S+$/i.test(documento)) { $('#eErr').textContent = 'El enlace debe empezar con https://'; return; }
-  const p = { accion: 'agregar', codigo, monto: leerMonto($('#eMonto').value), documento, nota: $('#eNotaTxt').value.trim(), usuario: almacen.get('ca-usuario') || '', fecha: new Date().toISOString() };
-  guardarPend([...leerPend().filter((x) => x.codigo !== codigo), p]);
-  $('#eDlg').close();
-  eAbierta = codigo;
-  const c = COMPRAS.find((x) => x.codigo === codigo);
-  const cat = c ? 'abiertos' : (ENVIADAS.find((x) => x.codigo === codigo) || {}).categoria || 'cerrados';
-  if (eCat !== 'todas' && eCat !== cat) document.querySelector(`.e-tab[data-cat="${cat}"]`).click(); else buscarEnviadas();
-  buscar(); // marca "Cotizada" en el listado principal
-  enviarPendientes();
-});
-// Importar varios códigos de una vez (copiados del escritorio de Mercado Público)
-const codigosEn = (t) => [...new Set((String(t).toUpperCase().match(/\b\d+-\d+-COT\d{2}\b/g) || []))];
-function nuevosAImportar() {
-  const ya = new Set([...ENVIADAS.map((x) => x.codigo), ...leerPend().filter((x) => x.accion !== 'quitar').map((x) => x.codigo)]);
-  const todos = codigosEn($('#iTexto').value);
-  return { todos, nuevos: todos.filter((c) => !ya.has(c)) };
-}
-$('#eImportar').onclick = () => { $('#iTexto').value = ''; $('#iErr').textContent = ''; $('#iCuenta').textContent = ''; $('#iDlg').showModal(); $('#iTexto').focus(); };
-$('#iCancelar').onclick = () => $('#iDlg').close();
-$('#iTexto').addEventListener('input', () => {
-  const { todos, nuevos } = nuevosAImportar();
-  $('#iCuenta').textContent = todos.length ? `${todos.length} códigos encontrados · ${nuevos.length} nuevos (${todos.length - nuevos.length} ya estaban)` : '';
-});
-$('#iForm').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const { todos, nuevos } = nuevosAImportar();
-  if (!todos.length) { $('#iErr').textContent = 'No encontré códigos de Compra Ágil (ej: 1057539-228-COT26) en el texto.'; return; }
-  $('#iDlg').close();
-  if (!nuevos.length) { toast('Todas esas Compras Ágiles ya estaban en la sección.'); return; }
-  const usuario = almacen.get('ca-usuario') || '', fecha = new Date().toISOString();
-  guardarPend([...leerPend().filter((x) => !nuevos.includes(x.codigo)), ...nuevos.map((codigo) => ({ accion: 'agregar', codigo, monto: null, documento: '', nota: '', usuario, fecha, importada: true }))]);
-  document.querySelector('.e-tab[data-cat="todas"]')?.click(); buscarEnviadas(); buscar();
-  toast(`${nuevos.length} Compras Ágiles importadas. Se guardan en la plataforma de a ${LOTE_ENVIO} por actualización.`);
-  enviarPendientes();
-});
-function quitarRegistro(codigo) {
-  if (!confirm(`¿Quitar el registro de tu cotización en ${codigo}? (No afecta lo enviado en Mercado Público)`)) return;
-  const pend = leerPend();
-  const local = pend.find((x) => x.codigo === codigo && x.accion !== 'quitar' && !x.enviado);
-  // Si solo estaba en este navegador, basta con borrarla de aquí
-  if (local && !ENVIADAS.some((x) => x.codigo === codigo && x.origenes.includes('manual'))) guardarPend(pend.filter((x) => x !== local));
-  else guardarPend([...pend.filter((x) => x.codigo !== codigo), { accion: 'quitar', codigo, fecha: new Date().toISOString() }]);
-  eAbierta = null; buscarEnviadas(); buscar(); enviarPendientes();
-}
-
-// Manda a GitHub (cifradas) las cotizaciones pendientes, junto con una actualización rápida
-let reenviar = false;
-const LOTE_ENVIO = 20; // lo máximo que procesa src/enviadas.js por ejecución
-async function enviarPendientes() {
-  const pend = leerPend().filter((x) => !x.enviado);
-  if (!pend.length) return;
-  if (!DISPARO) { toast('Guardada en este navegador. Para guardarla en la plataforma falta el permiso GH_DISPARO_TOKEN (ver README).'); return; }
-  if (actualizando) { reenviar = true; toast('Se guardará al terminar la actualización en curso.'); return; }
-  const lote = pend.slice(0, LOTE_ENVIO);
-  let cifrado;
-  try { cifrado = await cifrarTexto({ registros: lote }); } catch { toast('No se pudo cifrar el registro en este navegador.'); return; }
-  guardarPend(leerPend().map((x) => (lote.some((y) => y.codigo === x.codigo && y.fecha === x.fecha) ? { ...x, enviado: Date.now() } : x)));
-  buscarEnviadas();
-  toast('Guardando en la plataforma… (1 a 3 minutos)');
-  const ok = await actualizarAhora({ cotizacion: cifrado });
-  // Si falló el envío, vuelven a quedar pendientes para el próximo intento
-  if (!ok) guardarPend(leerPend().map((x) => (x.enviado ? { ...x, enviado: undefined } : x)));
-  buscarEnviadas();
-  // Si quedan más (por ejemplo, de una importación), sigue con el siguiente lote
-  if (ok && leerPend().some((x) => !x.enviado)) setTimeout(enviarPendientes, 1500);
-}
-// Los que quedaron "enviando" en una pestaña que se cerró a medio camino se reintentan
-function reintentarPendientesViejos() {
-  const viejo = Date.now() - 20 * 60e3;
-  const l = leerPend(); let cambio = false;
-  for (const x of l) if (x.enviado && x.enviado < viejo) { delete x.enviado; cambio = true; }
-  if (cambio) guardarPend(l);
-  if (l.some((x) => !x.enviado) && DISPARO) enviarPendientes();
-}
-const registradas = () => new Set(itemsEnviadas().map((x) => x.codigo));
+// Limpia datos que guardaban en este navegador funciones ya retiradas (extensión y Compras Ágiles Enviadas)
+try { for (const k of ['ca-tablero-mp', 'ca-enviadas-pendientes', 'ca-enviadas-tab']) localStorage.removeItem(k); } catch {}
 
 // ═══ Carga de datos ═══
 let generado = null, DISPARO = null;
 async function cargarTodo() {
-  const [c, o, e, d, en] = await Promise.all([leerCifrado('data/compras.enc'), leerCifrado('data/ordenes.enc').catch(() => null),
-    leerCifrado('data/estado.enc').catch(() => null), leerCifrado('data/disparo.enc').catch(() => null), leerCifrado('data/enviadas.enc').catch(() => null)]);
-  ENVIADAS = en ? en.items || [] : []; ENV_META = { generado: en ? en.generado : null, deteccion: !!(en && en.deteccion) };
+  const [c, o, e, d] = await Promise.all([leerCifrado('data/compras.enc'), leerCifrado('data/ordenes.enc').catch(() => null),
+    leerCifrado('data/estado.enc').catch(() => null), leerCifrado('data/disparo.enc').catch(() => null)]);
   COMPRAS = c.items;
   PALABRAS_VETADAS = c.palabrasVetadas || []; pintarExcluirVetadas();
   ORDENES = o ? o.items : []; OC_META = o ? { proveedor: o.proveedor, historial: o.historial } : {};
@@ -1766,7 +1251,7 @@ async function hayDatosNuevos() {
   try { const e = await leerCifrado('data/estado.enc'); return e.generado !== generado; } catch { return false; }
 }
 async function recargar(aviso) {
-  await cargarTodo(); buscar(); buscarOC(); buscarEnviadas();
+  await cargarTodo(); buscar(); buscarOC();
   if (aviso) toast(aviso);
 }
 
@@ -1792,8 +1277,8 @@ function estadoBoton(txt, clase) {
   $('#btnSync').textContent = txt;
   if (clase) $('#dot').className = 'dot ' + clase;
 }
-// extra: inputs adicionales del workflow (ej. la cotización registrada). Devuelve true si terminó bien.
-async function actualizarAhora(extra = {}) {
+// Devuelve true si terminó bien.
+async function actualizarAhora() {
   if (actualizando) return false;
   let exito = false;
   actualizando = true;
@@ -1803,7 +1288,7 @@ async function actualizarAhora(extra = {}) {
     estadoBoton('Solicitando…', 'run');
     const r = await gh(`/actions/workflows/${DISPARO.workflow}/dispatches`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ref: DISPARO.ref, inputs: { rapida: 'true', ...extra } }),
+      body: JSON.stringify({ ref: DISPARO.ref, inputs: { rapida: 'true' } }),
     });
     if (r.status === 401 || r.status === 403 || r.status === 404) throw new Error('permiso');
     if (!r.ok) throw new Error('GitHub respondió ' + r.status);
@@ -1841,11 +1326,10 @@ async function actualizarAhora(extra = {}) {
   } finally {
     actualizando = false; b.removeAttribute('aria-busy'); estadoBoton('Actualizar ahora');
     try { pintarEstado(await leerCifrado('data/estado.enc')); } catch {}
-    if (reenviar) { reenviar = false; setTimeout(enviarPendientes, 500); }
   }
   return exito;
 }
-$('#btnSync').addEventListener('click', (e) => { if (!DISPARO) return; e.preventDefault(); if (leerPend().some((x) => !x.enviado)) enviarPendientes(); else actualizarAhora(); });
+$('#btnSync').addEventListener('click', (e) => { if (!DISPARO) return; e.preventDefault(); actualizarAhora(); });
 
 async function abrirApp() {
   try { await cargarTodo(); }
@@ -1853,9 +1337,9 @@ async function abrirApp() {
   document.body.classList.add('dentro');
   $('#quien').textContent = almacen.get('ca-usuario') || '';
   $('#region').innerHTML = '<option value="">Todas</option>' + REGIONES.map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join('');
-  restaurarFiltros(); buscar(); buscarOC(); buscarEnviadas(); reintentarPendientesViejos();
+  restaurarFiltros(); buscar(); buscarOC();
   const v = location.hash.slice(1);
-  if (['ordenes', 'estado', 'enviadas'].includes(v)) document.querySelector(`nav button[data-v="${v}"]`).click();
+  if (['ordenes', 'estado'].includes(v)) document.querySelector(`nav button[data-v="${v}"]`).click();
 }
 
 // ═══ Inicio ═══
