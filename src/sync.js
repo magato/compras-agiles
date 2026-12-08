@@ -208,7 +208,10 @@ async function sincronizar({ forzarCompleta = false, rapida = false } = {}) {
     // como mínimo, una vez al día. La actualización rápida del botón no la hace.
     const cada = cfg.renovarOfertasMin > 0 ? Math.min(cfg.renovarOfertasMin * 60e3 - 2 * 60e3, 24 * 3600e3) : 24 * 3600e3;
     const antigua = !db.ultimaSyncCompleta || Date.now() - new Date(db.ultimaSyncCompleta) > cada;
-    if (!db.ultimoCambio || forzarCompleta || (antigua && !rapida)) await completa();
+    // Si hay compras guardadas antes de que existiera el conteo de cotizaciones, se hace una
+    // descarga completa (una sola vez, aunque sea la actualización rápida) para completarlo.
+    const sinConteo = Object.values(db.compras).some((c) => !('ofertas' in c));
+    if (!db.ultimoCambio || forzarCompleta || sinConteo || (antigua && !rapida)) await completa();
     else {
       await incremental();
     }
