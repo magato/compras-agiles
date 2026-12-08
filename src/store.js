@@ -33,6 +33,7 @@ try {
   }
   if (leido) {
     delete leido.licitaciones; // versión anterior del sistema
+    for (const k of ['enviadas', 'porRevisar', 'revisionesHoy']) delete leido[k]; // Compras Ágiles Enviadas (retirada)
     db = { ...empty(), ...leido };
   }
 } catch (e) {

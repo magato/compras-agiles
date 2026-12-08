@@ -122,28 +122,12 @@ A partir de ese momento se actualiza solo cada 15 minutos. Puedes agregar un lin
 - **Avisos que fallan:** si ningún canal logra enviar el aviso de una OC, se reintenta en las siguientes ejecuciones, hasta 5 veces.
 - **Ticket inválido:** la ejecución queda marcada en rojo y GitHub te avisa por email.
 
-### Compras Ágiles Enviadas
-El botón **Compras Ágiles Enviadas** abre las Compras Ágiles en las que tu empresa cotizó, con tres filtros:
-
-- **Procesos en los que participaste que siguen abiertos:** tu monto, cuántas cotizaciones lleva la compra y el enlace al documento de tu cotización.
-- **Procesos en los que participaste ya cerrados:** los proveedores que cotizaron, sus montos y en qué lugar quedó tu precio.
-- **Procesos en los que participaste con resultados publicados:** el proveedor seleccionado y todos los que cotizaron, cada uno con **Ver detalle** (neto, impuesto, despacho, descripción, fechas y acceso a la cotización).
-
-Cómo llegan ahí:
-1. **Las registras tú:** botón **+ Registrar cotización enviada**, o **Ya coticé** en cada compra del listado. Indicas el monto y el enlace al PDF o Word de tu cotización (súbelo a Drive, OneDrive o Dropbox). El registro viaja **cifrado** a GitHub con el botón *Actualizar ahora* (necesita `GH_DISPARO_TOKEN`, paso 6b); sin ese permiso queda solo en ese navegador.
-2. **Se detectan solas al cerrar:** cuando una Compra Ágil del listado cierra, se revisa su detalle y, si entre los que cotizaron está tu empresa (por `MP_RUT_PROVEEDOR`), se agrega. Tiene un tope diario (ver variables abajo).
-3. **Órdenes de compra:** las de Compra Ágil emitidas a tu empresa también aparecen, como seleccionadas.
-
-Límites de Mercado Público: su API no permite buscar Compras Ágiles por proveedor y, **mientras una compra está abierta, solo informa cuántas cotizaciones lleva**; los proveedores y montos se ven desde el cierre. Tampoco entrega los archivos adjuntos de las cotizaciones: los de tu empresa se abren con el enlace que registraste y los de otros proveedores, desde Mercado Público.
-
 ### Ajustes opcionales (Settings → Secrets and variables → Actions → pestaña *Variables*)
 | Variable | Efecto |
 |---|---|
 | `OC_SOLO_COMPRA_AGIL` = `0` | Avisar todas tus OCs, no solo las de Compra Ágil |
 | `DIAS_HISTORIAL_OC` | Cuántos días hacia atrás guardar en la sección Órdenes de compra (por defecto 365) |
 | `EXCLUIR_PALABRAS` | Palabras del botón **Excluir palabras vetadas** de la sección Compras Ágiles, separadas por coma (sin importar mayúsculas ni acentos). Si no la creas, se usa la lista de `src/exclusiones.js`. Con el valor `-` el botón desaparece |
-| `ENVIADAS_DETECTAR_MAX_DIA` | Compras Ágiles recién cerradas que se revisan al día para detectar si tu empresa cotizó (por defecto 1000; cada una es 1 consulta). `0` = solo las que registras desde el sitio |
-| `ENVIADAS_REGIONES` | Revisar solo las cerradas de estas regiones, ej. `9,14` (por defecto todas) |
 | `OC_URL_GESTION` | Página donde se acepta o rechaza una OC (`{codigo}` se reemplaza). Por defecto, la ficha de la OC en Mercado Público |
 | `CA_URL_POSTULAR` | Página para cotizar y descargar adjuntos de una Compra Ágil (`{codigo}` se reemplaza) |
 | `CA_URL_FICHA` | Cambiar el formato del link a la ficha de cada Compra Ágil (`{codigo}` se reemplaza) |

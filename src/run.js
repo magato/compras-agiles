@@ -9,7 +9,6 @@ const { sincronizar, estado } = require('./sync');
 const { revisar } = require('./monitor');
 const { notificarOC } = require('./notify');
 const { publicar } = require('./publicar');
-const { revisarEnviadas, registrarDesdeSitio } = require('./enviadas');
 
 const api = require('./mp');
 const db0 = () => store.db;
@@ -48,18 +47,11 @@ function registrarConsumo(rapida) {
     log(`**Mensaje de prueba:** ${r.map((x) => `${x.canal}: ${x.ok ? 'enviado ✅' : x.error ? 'error ❌ ' + x.error : x.omitido}`).join(' · ')}`);
   }
 
-  // Cotización registrada desde el sitio (sección "Compras Ágiles Enviadas"). Llega cifrada.
-  const reg = registrarDesdeSitio(process.env.COTIZACION);
-  if (reg) { log(`📝 **Compras Ágiles Enviadas:** ${reg}`); store.save(true); }
-
   if (!cfg.mp.ticket) {
     log('⚠️ Falta el secret MP_TICKET. Revisa el README (paso 3).');
   } else {
     if (rapida) log('⚡ **Actualización rápida** pedida desde la plataforma (botón "Actualizar ahora").');
-    // Las enviadas van al final: usan el listado y las órdenes de compra recién actualizados
-    const trabajo = Promise.all([revisar({ rapida }), sincronizar({ forzarCompleta: process.env.COMPLETA === 'true', rapida })])
-      .then(() => revisarEnviadas({ rapida }).then((r) => log(`**Compras Ágiles Enviadas:** ${r.mensaje}`))
-        .catch((e) => log(`**Compras Ágiles Enviadas:** error: ${e.message}`)));
+    const trabajo = Promise.all([revisar({ rapida }), sincronizar({ forzarCompleta: process.env.COMPLETA === 'true', rapida })]);
     // Si algo queda colgado más allá del límite (+1,5 min de margen), se sigue igual
     const aTiempo = await Promise.race([trabajo.then(() => true), esperar(minutos * 60e3 + 90e3).then(() => false)]);
     if (!aTiempo) log(`⏱️ **Se alcanzó el límite de ${minutos} minutos.** Se publicó lo avanzado; lo pendiente sigue en la próxima ejecución.`);

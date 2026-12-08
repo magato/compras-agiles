@@ -2,7 +2,6 @@
 //   acceso.json      → lo único público: permite que cada usuario abra los datos con su clave
 //   compras.enc      → Compras Ágiles abiertas
 //   ordenes.enc      → órdenes de compra de tu empresa
-//   enviadas.enc     → Compras Ágiles en las que tu empresa cotizó (con sus cotizaciones)
 //   estado.enc       → estado del sistema
 //   detalle/X.enc    → detalle de cada Compra Ágil (descripción, productos, entrega)
 //   disparo.enc      → permiso para que el botón "Actualizar ahora" lance la actualización
@@ -14,10 +13,22 @@ const store = require('./store');
 const api = require('./mp');
 const { estado: estadoSync } = require('./sync');
 const { crearFiltro } = require('./exclusiones');
-const enviadas = require('./enviadas');
 const { cifrar, llaveDatos, llavesUsuarios, ITERACIONES } = require('./cifrado');
 
 const archivo = (codigo) => codigo.replace(/[^A-Za-z0-9-]/g, '_') + '.enc';
+
+// Código de la Compra Ágil (ej. 1057539-228-COT26) de la que salió una orden de compra
+const CODIGO_CA = /^\d+-\d+-COT\d{2}$/i;
+const COT_EN_TEXTO = /\b\d+-\d+-COT\d{2}\b/i;
+function codigoCompraAgil(o) {
+  const lic = String(o.licitacion || '').trim().toUpperCase();
+  if (CODIGO_CA.test(lic)) return lic;
+  for (const t of [o.nombre, o.descripcion, ...(o.items || []).map((i) => i.especificacion)]) {
+    const m = String(t || '').match(COT_EN_TEXTO);
+    if (m) return m[0].toUpperCase();
+  }
+  return '';
+}
 
 function publicar() {
   const db = store.db;
@@ -62,10 +73,9 @@ function publicar() {
   // enlaces para aceptarla o rechazarla y para ver/descargar los adjuntos en Mercado Público
   const urlCon = (plantilla, codigo) => plantilla.replace('{codigo}', encodeURIComponent(codigo));
   const ordenes = Object.values(db.ordenes).filter((o) => o.codigo).map((o) => {
-    const ca = enviadas.codigoCompraAgil(o);
-    const env = ca && db.enviadas && db.enviadas[ca];
+    const ca = codigoCompraAgil(o);
     const det = ca && db.compras[ca] && db.compras[ca].detalle;
-    const docs = (env && env.info && env.info.documentos) || (det && det.documentos) || null;
+    const docs = (det && det.documentos) || null;
     return {
       ...o,
       compraAgilOrigen: ca || '',
@@ -75,9 +85,6 @@ function publicar() {
     };
   });
   escribir('ordenes.enc', { generado, proveedor: db.proveedor, historial: db.historialOC, items: ordenes });
-
-  const env = enviadas.paraPublicar();
-  escribir('enviadas.enc', { generado, proveedor: db.proveedor, deteccion: cfg.enviadas.detectarMaxDia > 0, items: env });
 
   escribir('estado.enc', {
     generado,
@@ -89,8 +96,6 @@ function publicar() {
     ocActivo: !!(db.proveedor || cfg.mp.codigoProveedor),
     proveedor: db.proveedor,
     ordenes: ordenes.length,
-    enviadas: env.length,
-    mensajeEnviadas: enviadas.estado().mensaje,
     historialOC: db.historialOC,
     diasHistorialOC: cfg.diasHistorialOC,
     ultimaRevisionOC: db.ultimaRevisionOC,
@@ -115,7 +120,7 @@ function publicar() {
   fs.writeFileSync(path.join(dir, 'acceso.json'), JSON.stringify({
     version: 1, iteraciones: ITERACIONES, usuarios: llavesUsuarios(cfg.usuarios, llave),
   }));
-  return { compras: items.length, ordenes: ordenes.length, enviadas: env.length, marcadas, palabras: filtro.palabras };
+  return { compras: items.length, ordenes: ordenes.length, marcadas, palabras: filtro.palabras };
 }
 
 module.exports = { publicar, archivo };
