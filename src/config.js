@@ -23,6 +23,12 @@ module.exports = {
   // Regiones cuyo listado se vuelve a descargar en cada ejecución (por turno) para mantener al
   // día el conteo de cotizaciones. 4 → cada región cada ~1 hora. 0 = desactivado (no recomendado).
   ofertasRegionesPorEjecucion: num(env.OFERTAS_REGIONES_POR_EJECUCION, 4),
+  // Las que cierran en las próximas `horas` se refrescan una por una en cada ejecución (hasta
+  // `max` consultas por ejecución, las de conteo más viejo primero). max 0 = desactivado.
+  ofertasPrioridad: {
+    horas: num(env.OFERTAS_PRIORIDAD_HORAS, 6),
+    max: num(env.OFERTAS_PRIORIDAD_MAX, 30),
+  },
   // Límite diario de consultas del ticket (referencia para el monitor de consumo)
   limiteDiario: num(env.LIMITE_DIARIO_API, 10000),
   ocSoloCompraAgil: env.OC_SOLO_COMPRA_AGIL !== '0',

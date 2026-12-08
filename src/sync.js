@@ -7,6 +7,8 @@
 //    cotización no cambia fecha_ultimo_cambio (una compra vista con 0 seguía en 0 hasta la
 //    descarga completa del día siguiente). Por eso cada ejecución vuelve a descargar algunas
 //    regiones por turno (refrescarOfertas) y cada compra guarda cuándo se confirmó su conteo.
+//    Además, las que cierran pronto (donde se decide si postular) se piden una por una en
+//    cada ejecución (refrescarPorCerrar), con un tope de consultas.
 //  · Detalle: la descripción y los productos solicitados vienen en otra llamada; se
 //    descargan en segundo plano (con tope diario) y al abrir una compra en el sitio.
 const api = require('./mp');
@@ -189,6 +191,38 @@ async function refrescarOfertas() {
   return ok;
 }
 
+// Las Compras Ágiles que cierran en las próximas horas son en las que se decide si postular:
+// su conteo se pide en cada ejecución con el detalle (1 consulta por compra), primero las de
+// conteo más viejo. Tiene tope por ejecución y se frena si hoy ya se usó el 80% del límite
+// diario de la API, para no arriesgar los avisos de órdenes de compra.
+async function refrescarPorCerrar(rapida, inicio) {
+  const db = store.db;
+  const { horas } = cfg.ofertasPrioridad;
+  const max = rapida ? Math.min(15, cfg.ofertasPrioridad.max) : cfg.ofertasPrioridad.max;
+  if (max <= 0 || horas <= 0) return 0;
+  const dia = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' });
+  const usadas = (((db.consumo || {})[dia] || {}).total || 0) + api.consumoEjecucion().total;
+  if (usadas > cfg.limiteDiario * 0.8) {
+    console.warn('[sync] conteo de las que cierran pronto: se omite, el consumo de hoy pasa el 80% del límite');
+    return 0;
+  }
+  const ahora = horaChileApi(Date.now());
+  const hasta = horaChileApi(Date.now() + horas * 3600e3);
+  const lista = Object.values(db.compras)
+    .filter((c) => c.fechaCierre && c.fechaCierre > ahora && c.fechaCierre <= hasta && !(c.ofertasAl && c.ofertasAl >= inicio)) // no las ya refrescadas en esta ejecución
+    .sort((a, b) => (a.ofertasAl || '').localeCompare(b.ofertasAl || '') || a.fechaCierre.localeCompare(b.fechaCierre))
+    .slice(0, max);
+  let ok = 0;
+  await Promise.allSettled(lista.map(async (c) => {
+    const d = await api.compraAgilDetalle(c.codigo);
+    const actual = db.compras[c.codigo];
+    if (!d || !actual || !d.resumen || d.resumen.total_ofertas_recibidas == null) return;
+    Object.assign(actual, conteoOfertas(d.resumen.total_ofertas_recibidas, actual));
+    ok++;
+  }));
+  return ok;
+}
+
 // Descarga detalle (descripción, productos, entrega) y reclasifica por categoría de producto
 async function cargarDetalle(codigo) {
   const db = store.db;
@@ -241,15 +275,18 @@ async function sincronizar({ forzarCompleta = false, rapida = false } = {}) {
     const antigua = !db.ultimaSyncCompleta || Date.now() - new Date(db.ultimaSyncCompleta) > 24 * 3600e3;
     if (!db.ultimoCambio || forzarCompleta || (antigua && !rapida)) await completa();
     else {
+      const inicio = new Date().toISOString();
       await incremental();
       if (!rapida) estado.refrescadas = await refrescarOfertas();
+      estado.porCerrar = await refrescarPorCerrar(rapida, inicio);
     }
     db.ultimaSync = new Date().toISOString();
     store.save(true);
     if (!rapida) await enriquecer();
     estado.mensaje = `Listo: ${Object.keys(db.compras).length} Compras Ágiles abiertas en la base.` +
       (estado.tipo === 'incremental' ? ` ${estado.cambios || 0} cambios desde la ejecución anterior.` : '') +
-      (estado.refrescadas ? ` Conteo de cotizaciones refrescado en ${estado.refrescadas} región(es).` : '');
+      (estado.refrescadas ? ` Conteo de cotizaciones refrescado en ${estado.refrescadas} región(es).` : '') +
+      (estado.porCerrar ? ` ${estado.porCerrar} que cierran en las próximas ${cfg.ofertasPrioridad.horas} h con su conteo al día.` : '');
   } catch (e) {
     estado.mensaje = e.codigo === 'tiempo'
       ? `Actualización parcial (${Object.keys(db.compras).length} Compras Ágiles en la base); lo pendiente sigue en la próxima ejecución.`
@@ -258,6 +295,7 @@ async function sincronizar({ forzarCompleta = false, rapida = false } = {}) {
   } finally {
     estado.corriendo = false;
     estado.refrescadas = 0;
+    estado.porCerrar = 0;
     store.save(true);
   }
   return estado;

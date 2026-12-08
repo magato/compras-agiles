@@ -4,7 +4,7 @@
 // Simulaciones:
 //   POST /__nueva-ca   → publica una Compra Ágil nueva
 //   POST /__cerrar     → cierra la primera Compra Ágil publicada
-//   POST /__cotizar    → suma 63 cotizaciones a la primera publicada (sin cambiar fecha_ultimo_cambio)
+//   POST /__cotizar[?codigo=X] → suma 63 cotizaciones (sin cambiar fecha_ultimo_cambio)
 //   POST /__nueva-oc   → emite una OC de Compra Ágil (AG) a tu empresa
 //   POST /__nueva-oc-se → emite una OC que NO es de Compra Ágil (SE)
 //   POST /__cerrar-varias → cierra 6 Compras Ágiles con cotizaciones (en 3 cotizó tu empresa,
@@ -155,7 +155,7 @@ app.post('/__cerrar', (req, res) => {
 // sincronización incremental no se entera; ver refrescarOfertas en src/sync.js)
 app.post('/__cotizar', (req, res) => {
   // Una publicada hace más de un día (fuera de la ventana de la incremental)
-  const c = Object.values(compras).find((x) => x.estado.codigo === 'publicada' && Date.now() - Date.parse(x.fechas.fecha_ultimo_cambio) > 864e5);
+  const c = compras[req.query.codigo] || Object.values(compras).find((x) => x.estado.codigo === 'publicada' && Date.now() - Date.parse(x.fechas.fecha_ultimo_cambio) > 864e5);
   c.resumen = { total_ofertas_recibidas: (Number(c.resumen && c.resumen.total_ofertas_recibidas) || 0) + 63 };
   res.json({ codigo: c.codigo, ofertas: c.resumen.total_ofertas_recibidas });
 });
