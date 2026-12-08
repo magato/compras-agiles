@@ -325,7 +325,7 @@
       <div class="sp"></div>
       <label class="check" for="omitirMin" title="Oculta las Compras Ágiles que cierran dentro de los próximos minutos elegidos (no alcanzaría a cotizar). Al cambiarlo se recarga la pantalla.">Omitir las que cierren en
         <select id="omitirMin" style="width:auto">
-          <option value="0">— (no omitir)</option><option value="10">&lt; 10 min</option><option value="15">&lt; 15 min</option><option value="20">&lt; 20 min</option><option value="25">&lt; 25 min</option><option value="30">&lt; 30 min</option>
+          <option value="0">— (no omitir)</option><option value="10">&lt; 10 min</option><option value="15">&lt; 15 min</option><option value="20">&lt; 20 min</option><option value="25">&lt; 25 min</option><option value="30" selected>&lt; 30 min</option>
         </select></label>
       <select id="orden" style="width:auto" aria-label="Ordenar por">
         <option value="cierre_asc">Cierran antes</option>
@@ -623,7 +623,7 @@ const camposFecha = ['pubDesde', 'pubHasta', 'cierreDesde', 'cierreHasta'];
 function guardarFiltros() {
   const p = {}; for (const c of campos) if (!camposFecha.includes(c)) p[c] = $('#' + c).value;
   p.sector = [...selSectores]; p.sinMonto = $('#sinMonto').checked; p.excluirSalud = excluirSalud; p.excluirVetadas = excluirVetadas;
-  p.omitirMin = omitirMin();
+  p.omitirMin = omitirMin(); p.omitirV = 2;
   almacen.set('ca-filtros', JSON.stringify(p), true);
 }
 function restaurarFiltros() {
@@ -632,9 +632,10 @@ function restaurarFiltros() {
   selSectores = new Set(p.sector || []); $('#sinMonto').checked = p.sinMonto !== false;
   excluirSalud = p.excluirSalud === true; pintarExcluirSalud();
   excluirVetadas = p.excluirVetadas === true; pintarExcluirVetadas();
-  // Antes era una casilla "< 30 min" (omitir30): se respeta lo que había elegido
-  const om = p.omitirMin != null ? String(p.omitirMin) : p.omitir30 === true ? '30' : '0';
-  $('#omitirMin').value = [...$('#omitirMin').options].some((o) => o.value === om) ? om : '0';
+  // Por defecto "< 30 min". Lo guardado antes de este cambio (omitirV < 2) era el valor por defecto
+  // anterior ("no omitir"), así que se pasa una vez a 30; desde ahí se respeta lo que elija el usuario.
+  const om = p.omitirV === 2 && p.omitirMin != null ? String(p.omitirMin) : '30';
+  $('#omitirMin').value = [...$('#omitirMin').options].some((o) => o.value === om) ? om : '30';
   camposFecha.forEach((c) => setFecha(c, '', false));
   if (!$('#orden').value) $('#orden').value = 'cierre_asc';
 }
