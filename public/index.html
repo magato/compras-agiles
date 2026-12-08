@@ -968,28 +968,25 @@ function buscar() {
 
 // ═══ Adjuntos ═══
 // La API entrega el nombre de cada adjunto y, a veces, su enlace. Sin enlace, se descargan
-// Conteo de cotizaciones: se muestra SOLO si es un dato real y reciente. Mercado Público no
-// avisa cuando llega una cotización; en cada actualización la plataforma confirma el número de
-// las próximas en cerrar (ver src/sync.js refrescarPorCerrar). Si la compra no cierra dentro de
-// PRIORIDAD_HORAS o el dato tiene más de 30 min, no se muestra número: un número viejo (ej. un
-// 0 que en realidad eran 63) es peor que ninguno.
-var PRIORIDAD_HORAS = 6;
+// Conteo de cotizaciones: se muestra SOLO si es un dato real y reciente (confirmado con Mercado
+// Público hace 30 min o menos). Mercado Público no avisa cuando llega una cotización; en cada
+// actualización la plataforma confirma el número de las próximas en cerrar que no son de Salud
+// ni tienen palabras vetadas (ver src/sync.js refrescarPorCerrar). Un número viejo (ej. un 0
+// que en realidad eran 63) es peor que ninguno.
 function haceCuanto(ms) {
   const m = Math.max(0, Math.round(ms / 60e3));
   return m < 1 ? 'recién' : `hace ${m} min`;
 }
 function conteoReal(c) {
-  if (c.ofertas == null || !c.ofertasAl || !c.fechaCierre || !(PRIORIDAD_HORAS > 0)) return null;
+  if (c.ofertas == null || !c.ofertasAl) return null;
   const edad = Date.now() - Date.parse(c.ofertasAl);
   if (!(edad >= -60e3 && edad <= 30 * 60e3)) return null;
-  const limite = new Date(Date.now() + PRIORIDAD_HORAS * 3600e3).toLocaleString('sv-SE', { timeZone: 'America/Santiago' }).replace(' ', 'T');
-  if (c.fechaCierre > limite) return null;
   return { n: Number(c.ofertas), edad };
 }
 function conteoCotizaciones(c) {
   const r = conteoReal(c);
   if (!r) return '';
-  return `<span class="nofertas" title="${r.n} cotizaciones recibidas · confirmado con Mercado Público ${haceCuanto(r.edad)}. Solo se muestra en las próximas en cerrar, que se confirman en cada actualización.">(${r.n})</span> `;
+  return `<span class="nofertas" title="${r.n} cotizaciones recibidas · confirmado con Mercado Público ${haceCuanto(r.edad)}. Se confirma en cada actualización para las próximas en cerrar (sin Salud ni palabras vetadas).">(${r.n})</span> `;
 }
 
 // desde la página de la Compra Ágil en Mercado Público (la misma donde se cotiza).
@@ -1838,7 +1835,6 @@ async function cargarTodo() {
   ENVIADAS = en ? en.items || [] : []; ENV_META = { generado: en ? en.generado : null, deteccion: !!(en && en.deteccion) };
   COMPRAS = c.items;
   PALABRAS_VETADAS = c.palabrasVetadas || []; pintarExcluirVetadas();
-  if (c.prioridadHoras != null) PRIORIDAD_HORAS = Number(c.prioridadHoras);
   ORDENES = o ? o.items : []; OC_META = o ? { proveedor: o.proveedor, historial: o.historial } : {};
   if (e) OC_META.activo = e.ocActivo;
   generado = e ? e.generado : c.generado;

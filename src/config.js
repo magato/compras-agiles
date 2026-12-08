@@ -23,11 +23,11 @@ module.exports = {
   // Regiones cuyo listado se vuelve a descargar en cada ejecución (por turno) para mantener al
   // día el conteo de cotizaciones. 4 → cada región cada ~1 hora. 0 = desactivado (no recomendado).
   ofertasRegionesPorEjecucion: num(env.OFERTAS_REGIONES_POR_EJECUCION, 4),
-  // En cada ejecución se confirma el número de cotizaciones de las `max` próximas en cerrar
-  // (dentro de las próximas `horas`), 1 consulta cada una. El sitio muestra el número solo en
-  // esas. max 0 = desactivado (el sitio no muestra números).
+  // En cada ejecución se confirma el número de cotizaciones de las `max` próximas en cerrar que
+  // el sitio muestra por defecto (sin Salud ni palabras vetadas), 1 consulta cada una. `horas`
+  // limita la ventana (0 = sin límite). max 0 = desactivado (el sitio no muestra números).
   ofertasPrioridad: {
-    horas: num(env.OFERTAS_PRIORIDAD_HORAS, 6),
+    horas: num(env.OFERTAS_PRIORIDAD_HORAS, 0),
     max: num(env.OFERTAS_PRIORIDAD_MAX, 30),
   },
   // Límite diario de consultas del ticket (referencia para el monitor de consumo)
