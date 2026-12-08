@@ -49,6 +49,7 @@ function publicar() {
       sectores: c.sectores, convocatoria: c.convocatoria, documentos: c.documentos, url: c.url,
       urlPostular: cfg.urlPostular.replace('{codigo}', encodeURIComponent(c.codigo)),
       ofertas: c.ofertas,
+      ofertasAl: c.ofertasAl || null,
       texto: d ? `${d.descripcion.slice(0, 300)} ${d.productos.map((p) => p.nombre).join(' ')}`.trim() : '',
       det: !!d,
       ...(vetada ? { vetada } : {}),

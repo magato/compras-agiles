@@ -84,6 +84,7 @@ jobs:
           COTIZACION: ${{ inputs.cotizacion }}
           ENVIADAS_DETECTAR_MAX_DIA: ${{ vars.ENVIADAS_DETECTAR_MAX_DIA }}
           ENVIADAS_REGIONES: ${{ vars.ENVIADAS_REGIONES }}
+          OFERTAS_REGIONES_POR_EJECUCION: ${{ vars.OFERTAS_REGIONES_POR_EJECUCION }}
         run: node src/run.js
 
       - name: Guardar estado cifrado (rama "estado", un solo commit)

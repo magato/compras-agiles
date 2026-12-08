@@ -134,7 +134,7 @@ Cómo llegan ahí:
 2. **Se detectan solas al cerrar:** cuando una Compra Ágil del listado cierra, se revisa su detalle y, si entre los que cotizaron está tu empresa (por `MP_RUT_PROVEEDOR`), se agrega. Tiene un tope diario (ver variables abajo).
 3. **Órdenes de compra:** las de Compra Ágil emitidas a tu empresa también aparecen, como seleccionadas.
 
-Límites de Mercado Público: su API no permite buscar Compras Ágiles por proveedor y, **mientras una compra está abierta, solo informa cuántas cotizaciones lleva**; los proveedores y montos se ven desde el cierre. Tampoco entrega los archivos adjuntos de las cotizaciones: los de tu empresa se abren con el enlace que registraste y los de otros proveedores, desde Mercado Público.
+Límites de Mercado Público: su API no permite buscar Compras Ágiles por proveedor y, **mientras una compra está abierta, solo informa cuántas cotizaciones lleva**; ese número se refresca más o menos cada hora y, si tiene más de 2 horas, el listado lo muestra en ámbar con su antigüedad (ej. `(0 · hace 18 h)`): revísalo en Mercado Público antes de decidir. los proveedores y montos se ven desde el cierre. Tampoco entrega los archivos adjuntos de las cotizaciones: los de tu empresa se abren con el enlace que registraste y los de otros proveedores, desde Mercado Público.
 
 ### Ajustes opcionales (Settings → Secrets and variables → Actions → pestaña *Variables*)
 | Variable | Efecto |
@@ -143,6 +143,7 @@ Límites de Mercado Público: su API no permite buscar Compras Ágiles por prove
 | `DIAS_HISTORIAL_OC` | Cuántos días hacia atrás guardar en la sección Órdenes de compra (por defecto 365) |
 | `EXCLUIR_PALABRAS` | Palabras del botón **Excluir palabras vetadas** de la sección Compras Ágiles, separadas por coma (sin importar mayúsculas ni acentos). Si no la creas, se usa la lista de `src/exclusiones.js`. Con el valor `-` el botón desaparece |
 | `ENVIADAS_DETECTAR_MAX_DIA` | Compras Ágiles recién cerradas que se revisan al día para detectar si tu empresa cotizó (por defecto 1000; cada una es 1 consulta). `0` = solo las que registras desde el sitio |
+| `OFERTAS_REGIONES_POR_EJECUCION` | Regiones cuyo listado se vuelve a descargar en cada ejecución, por turno, para mantener al día el **número de cotizaciones** de cada compra (por defecto 4: cada región se refresca más o menos cada hora; unas 20-30 consultas por ejecución). Mercado Público no marca una compra como "cambiada" cuando recibe una cotización, así que sin esto el número solo se actualiza una vez al día |
 | `ENVIADAS_REGIONES` | Revisar solo las cerradas de estas regiones, ej. `9,14` (por defecto todas) |
 | `OC_URL_GESTION` | Página donde se acepta o rechaza una OC (`{codigo}` se reemplaza). Por defecto, la ficha de la OC en Mercado Público |
 | `CA_URL_POSTULAR` | Página para cotizar y descargar adjuntos de una Compra Ágil (`{codigo}` se reemplaza) |

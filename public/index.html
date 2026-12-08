@@ -66,6 +66,8 @@
   .card h3 a { color: var(--ink); text-decoration: none; }
   .card h3 a:hover { color: var(--brand); text-decoration: underline; }
   .card h3 .nofertas { color: var(--muted); font-weight: 500; cursor: help; }
+  .card h3 .nofertas.viejo { color: #b26b00; }
+  .card h3 .nofertas small { font-size: .72em; font-weight: 500; }
   .meta { color: var(--muted); font-size: 13px; }
   .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
   .tag { font-size: 11.5px; padding: 2px 8px; border-radius: 5px; background: var(--bg); color: var(--muted); }
@@ -934,7 +936,7 @@ function buscar() {
   $('#lista').innerHTML = items.length ? items.map((c) => `
     <article class="card">
       <div>
-        <h3>${c.ofertas != null ? `<span class="nofertas" title="Cotizaciones recibidas hasta la última actualización">(${Number(c.ofertas)})</span> ` : ''}<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.nombre)}</a></h3>
+        <h3>${conteoCotizaciones(c)}<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.nombre)}</a></h3>
         <div class="meta">${esc(c.codigo)} · ${esc(c.organismo)}${c.region ? ' · ' + esc(c.region) : ''}</div>
         <div class="tags">
           ${c.sectores.map((s) => `<span class="tag s">${esc(nombreSector[s] || s)}</span>`).join('')}
@@ -967,6 +969,27 @@ function buscar() {
 
 // ═══ Adjuntos ═══
 // La API entrega el nombre de cada adjunto y, a veces, su enlace. Sin enlace, se descargan
+// Conteo de cotizaciones de una compra abierta, con su antigüedad. Mercado Público no avisa
+// cuando llega una cotización, así que el número se refresca por turnos (~cada hora): si el
+// dato tiene más de 2 horas (o no se sabe cuándo se tomó) se marca para no confiar en un 0 viejo.
+function haceCuanto(ms) {
+  const m = Math.max(0, Math.round(ms / 60e3));
+  if (m < 60) return `hace ${m} min`;
+  const h = Math.round(m / 60);
+  return h < 48 ? `hace ${h} h` : `hace ${Math.round(h / 24)} días`;
+}
+function conteoCotizaciones(c) {
+  if (c.ofertas == null) return '';
+  const n = Number(c.ofertas);
+  const t = c.ofertasAl ? Date.parse(c.ofertasAl) : NaN;
+  const edad = isNaN(t) ? null : Date.now() - t;
+  if (edad != null && edad <= 2 * 3600e3) {
+    return `<span class="nofertas" title="${n} cotizaciones recibidas · dato de Mercado Público ${haceCuanto(edad)}">(${n})</span> `;
+  }
+  const cuando = edad == null ? 'de fecha desconocida' : haceCuanto(edad);
+  return `<span class="nofertas viejo" title="Conteo ${cuando}: es probable que haya más cotizaciones. Revísalo en Mercado Público antes de decidir.">(${n}<small> · ${edad == null ? '?' : haceCuanto(edad)}</small>)</span> `;
+}
+
 // desde la página de la Compra Ágil en Mercado Público (la misma donde se cotiza).
 const urlPostular = (cod) => 'https://compra-agil.mercadopublico.cl/resumen-cotizacion/' + encodeURIComponent(cod);
 const nombreDoc = (x) => (typeof x === 'string' ? x : (x && x.nombre) || '');
