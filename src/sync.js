@@ -114,7 +114,7 @@ async function completa() {
   const inicio = new Date().toISOString();
   const vistos = new Set();
   let huboError = false;
-  Object.assign(estado, { tipo: 'completa', paginas: 0, paginasTotal: 0, errores: 0, mensaje: 'Descargando Compras Ágiles publicadas, región por región…' });
+  Object.assign(estado, { tipo: 'completa', paginas: 0, paginasTotal: 0, errores: 0, mensaje: 'Descargando todas las Compras Ágiles publicadas (renueva el número de cotizaciones), región por región…' });
 
   await Promise.all(Object.keys(REGIONES).map(async (r) => {
     try {
@@ -203,7 +203,11 @@ async function sincronizar({ forzarCompleta = false, rapida = false } = {}) {
   estado.corriendo = true;
   const db = store.db;
   try {
-    const antigua = !db.ultimaSyncCompleta || Date.now() - new Date(db.ultimaSyncCompleta) > 24 * 3600e3;
+    // La descarga completa (todas las abiertas, región por región) también renueva el número de
+    // cotizaciones de cada una: se repite cada RENOVAR_OFERTAS_MIN minutos (por defecto 30) y,
+    // como mínimo, una vez al día. La actualización rápida del botón no la hace.
+    const cada = cfg.renovarOfertasMin > 0 ? Math.min(cfg.renovarOfertasMin * 60e3 - 2 * 60e3, 24 * 3600e3) : 24 * 3600e3;
+    const antigua = !db.ultimaSyncCompleta || Date.now() - new Date(db.ultimaSyncCompleta) > cada;
     if (!db.ultimoCambio || forzarCompleta || (antigua && !rapida)) await completa();
     else {
       await incremental();

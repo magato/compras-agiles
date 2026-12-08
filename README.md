@@ -106,7 +106,7 @@ A partir de ese momento se actualiza solo cada 15 minutos. Puedes agregar un lin
   3. Genera `public/data/*.json` y publica el sitio.
 - **Memoria entre ejecuciones:** se guarda en la rama `estado` del repositorio, que siempre tiene un único commit para no acumular historial.
 - **Sitio:** es una página estática con tres secciones:
-  - **Compras Ágiles:** filtros por fechas, presupuesto, sector (lista desplegable, con botones **Excluir Salud** y **Excluir palabras vetadas** que se recuerdan entre visitas), región, llamado y palabras clave, con botón **IR** a cada compra.
+  - **Compras Ágiles:** cada tarjeta muestra el **número de cotizaciones recibidas** (📨), que se renueva para todas las abiertas cada 30 minutos (variable `RENOVAR_OFERTAS_MIN`); al pasar el mouse se ve hace cuánto se actualizó. Además, filtros por fechas, presupuesto, sector (lista desplegable, con botones **Excluir Salud** y **Excluir palabras vetadas** que se recuerdan entre visitas), región, llamado y palabras clave, con botón **IR** a cada compra.
   - **Órdenes de compra:** todas las OCs de tu empresa, en cualquier estado, con filtros por estado, tipo (Compra Ágil u otras), fecha, monto, comprador, región y texto; totales, detalle de productos y contacto del comprador, botón **IR** y exportación a CSV.
   - **Estado y alertas:** incluye el **monitor de consumo diario de la API**: consultas de hoy, proyección hasta medianoche, promedio de 7 días, gráfico de los últimos 30 días contra el límite de 10.000, y en qué se usan las consultas. Si el límite real de tu ticket fuera otro, configúralo en la variable `LIMITE_DIARIO_API`.
   Los filtros se aplican en tu navegador, así que son instantáneos.
@@ -128,6 +128,7 @@ A partir de ese momento se actualiza solo cada 15 minutos. Puedes agregar un lin
 | `OC_SOLO_COMPRA_AGIL` = `0` | Avisar todas tus OCs, no solo las de Compra Ágil |
 | `DIAS_HISTORIAL_OC` | Cuántos días hacia atrás guardar en la sección Órdenes de compra (por defecto 365) |
 | `EXCLUIR_PALABRAS` | Palabras del botón **Excluir palabras vetadas** de la sección Compras Ágiles, separadas por coma (sin importar mayúsculas ni acentos). Si no la creas, se usa la lista de `src/exclusiones.js`. Con el valor `-` el botón desaparece |
+| `RENOVAR_OFERTAS_MIN` | Cada cuántos minutos se renueva el **número de cotizaciones** de todas las Compras Ágiles abiertas (por defecto 30). Cuesta ~1 consulta por cada 50 abiertas (~110 por renovación con ~5.000 abiertas, ~5.300 al día cada 30 min). Con `60` gasta la mitad; con `0` se renueva solo una vez al día |
 | `OC_URL_GESTION` | Página donde se acepta o rechaza una OC (`{codigo}` se reemplaza). Por defecto, la ficha de la OC en Mercado Público |
 | `CA_URL_POSTULAR` | Página para cotizar y descargar adjuntos de una Compra Ágil (`{codigo}` se reemplaza) |
 | `CA_URL_FICHA` | Cambiar el formato del link a la ficha de cada Compra Ágil (`{codigo}` se reemplaza) |

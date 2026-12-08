@@ -74,6 +74,7 @@ jobs:
           OC_URL_GESTION: ${{ vars.OC_URL_GESTION }}
           DIAS_HISTORIAL_OC: ${{ vars.DIAS_HISTORIAL_OC }}
           EXCLUIR_PALABRAS: ${{ vars.EXCLUIR_PALABRAS }}
+          RENOVAR_OFERTAS_MIN: ${{ vars.RENOVAR_OFERTAS_MIN }}
           PRUEBA: ${{ inputs.prueba }}
           COMPLETA: ${{ inputs.completa }}
           RAPIDA: ${{ inputs.rapida }}

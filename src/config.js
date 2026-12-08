@@ -20,6 +20,10 @@ module.exports = {
   },
   detalleMaxDia: num(env.DETALLE_MAX_DIA, 2500),
   detallePorEjecucion: num(env.DETALLE_POR_EJECUCION, 40),
+  // Cada cuántos minutos se vuelve a descargar el listado de TODAS las Compras Ágiles abiertas
+  // para renovar el número de cotizaciones recibidas (la descarga completa diaria se adelanta).
+  // Cuesta ~1 consulta por cada 50 abiertas. Con 0 se vuelve a la descarga completa una vez al día.
+  renovarOfertasMin: num(env.RENOVAR_OFERTAS_MIN, 30),
   // Límite diario de consultas del ticket (referencia para el monitor de consumo)
   limiteDiario: num(env.LIMITE_DIARIO_API, 10000),
   ocSoloCompraAgil: env.OC_SOLO_COMPRA_AGIL !== '0',
