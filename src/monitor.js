@@ -15,7 +15,14 @@ const ESTADOS_AVISO = new Set(['4', '5', '6', '12', '13', '14', '15']);
 // Estados que ya no cambian: no hace falta volver a consultarlos
 const ESTADOS_FINALES = new Set(['9', '12']);
 // Estados que cambian pronto (la OC espera que el proveedor la acepte): se revisan en cada ejecución
+// (o un estado cuyo texto diga "Pendiente" o "Enviada a proveedor"; "Pendiente de recepcionar" no cuenta)
 const ESTADOS_PENDIENTES = new Set(['4', '5']);
+const sinTildes = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const esPendiente = (o) => {
+  if (ESTADOS_PENDIENTES.has(String(o.codigoEstado))) return true;
+  const e = sinTildes(o.estado);
+  return /^(pendiente|enviada a(l)? proveedor|en proceso)\b/.test(e) && !/recep/.test(e);
+};
 const MAX_DETALLES_HISTORIAL = 60; // por ejecución
 const MAX_SEGUIMIENTO = 15; // por ejecución
 const MAX_SEGUIMIENTO_RAPIDA = 6; // por ejecución rápida (solo OCs pendientes de aceptar)
@@ -117,7 +124,7 @@ async function refrescar(o) {
 const debeRefrescar = (o, ahora = Date.now()) => {
   if (!o.codigo || ESTADOS_FINALES.has(o.codigoEstado)) return false;
   if (!o.consultada) return true;
-  const espera = ESTADOS_PENDIENTES.has(o.codigoEstado) ? MIN_PENDIENTE : MIN_OTRAS;
+  const espera = esPendiente(o) ? MIN_PENDIENTE : MIN_OTRAS;
   return ahora - new Date(o.consultada).getTime() > espera;
 };
 
@@ -137,7 +144,7 @@ async function recientes(codigo) {
       // se vuelve a consultar ahora mismo (también en la actualización rápida)
       const cambio = resumen.CodigoEstado != null && String(resumen.CodigoEstado) !== previo.codigoEstado;
       if (cambio) previo.consultada = null;
-      if (cambio || (ESTADOS_PENDIENTES.has(previo.codigoEstado) && debeRefrescar(previo))) {
+      if (cambio || (esPendiente(previo) && debeRefrescar(previo))) {
         try { await refrescar(previo); } catch (e) { if (e.codigo === 'tiempo') throw e; console.warn(`[oc] ${cod}: ${e.message}`); }
       }
       continue;
@@ -148,7 +155,7 @@ async function recientes(codigo) {
     oc.intentos = oc.intentos || 0;
     if (cfg.ocSoloCompraAgil && !oc.compraAgil) { oc.aviso = 'omitida: no es Compra Ágil'; continue; }
     if (primeraVez) { oc.aviso = 'omitida: carga inicial'; continue; }
-    if (!ESTADOS_AVISO.has(oc.codigoEstado)) { oc.aviso = `omitida: estado ${oc.estado}`; continue; }
+    if (!ESTADOS_AVISO.has(oc.codigoEstado) && !esPendiente(oc)) { oc.aviso = `omitida: estado ${oc.estado}`; continue; }
     const res = await notificarOC(oc);
     oc.intentos++;
     // Si ningún canal funcionó, se reintenta en la próxima ejecución (hasta 5 veces)
@@ -208,9 +215,9 @@ async function historial(codigo) {
 async function seguimiento({ rapida = false } = {}) {
   const db = store.db;
   const ahora = Date.now();
-  const prioridad = (o) => (ESTADOS_PENDIENTES.has(o.codigoEstado) ? 0 : 1);
+  const prioridad = (o) => (esPendiente(o) ? 0 : 1);
   const pendientes = Object.values(db.ordenes)
-    .filter((o) => debeRefrescar(o, ahora) && (!rapida || ESTADOS_PENDIENTES.has(o.codigoEstado) || !o.consultada))
+    .filter((o) => debeRefrescar(o, ahora) && (!rapida || esPendiente(o) || !o.consultada))
     .sort((a, b) => prioridad(a) - prioridad(b) || (a.consultada || '').localeCompare(b.consultada || ''))
     .slice(0, rapida ? MAX_SEGUIMIENTO_RAPIDA : MAX_SEGUIMIENTO);
   for (const o of pendientes) await refrescar(o);
