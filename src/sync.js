@@ -15,6 +15,7 @@ const api = require('./mp');
 const store = require('./store');
 const cfg = require('./config');
 const { clasificar } = require('./sectores');
+const { crearFiltro } = require('./exclusiones');
 
 const REGIONES = {
   15: 'Arica y Parinacota', 1: 'Tarapacá', 2: 'Antofagasta', 3: 'Atacama', 4: 'Coquimbo',
@@ -201,17 +202,22 @@ async function refrescarPorCerrar(rapida, inicio) {
   const db = store.db;
   const { horas } = cfg.ofertasPrioridad;
   const { max } = cfg.ofertasPrioridad;
-  if (max <= 0 || horas <= 0) return 0;
+  if (max <= 0) return 0;
   const dia = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' });
   const usadas = (((db.consumo || {})[dia] || {}).total || 0) + api.consumoEjecucion().total;
   if (usadas > cfg.limiteDiario * 0.8) {
     console.warn('[sync] conteo de las que cierran pronto: se omite, el consumo de hoy pasa el 80% del límite');
     return 0;
   }
-  const ahora = horaChileApi(Date.now());
-  const hasta = horaChileApi(Date.now() + horas * 3600e3);
+  // Solo las que el sitio muestra por defecto: ni Salud ni con palabra vetada, y que no cierren
+  // en menos de 30 min (no alcanzaría a cotizar). Así las primeras del listado ordenado por
+  // cierre siempre tienen su número confirmado, aunque cierren en más de 6 horas.
+  const desde = horaChileApi(Date.now() + 30 * 60e3);
+  const hasta = horas > 0 ? horaChileApi(Date.now() + horas * 3600e3) : '9';
+  const filtro = crearFiltro(cfg.excluirPalabras);
   const lista = Object.values(db.compras)
-    .filter((c) => c.fechaCierre && c.fechaCierre > ahora && c.fechaCierre <= hasta && !(c.ofertasAl && c.ofertasAl >= inicio)) // no las ya refrescadas en esta ejecución
+    .filter((c) => c.fechaCierre && c.fechaCierre > desde && c.fechaCierre <= hasta && !(c.ofertasAl && c.ofertasAl >= inicio)) // no las ya refrescadas en esta ejecución
+    .filter((c) => !(c.sectores || []).includes('salud') && !filtro.excluye(c))
     .sort((a, b) => a.fechaCierre.localeCompare(b.fechaCierre))
     .slice(0, max);
   let ok = 0;

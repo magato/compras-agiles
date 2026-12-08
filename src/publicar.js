@@ -57,9 +57,7 @@ function publicar() {
     if (d) escribir(path.join('detalle', archivo(c.codigo)), d);
   }
   const generado = new Date().toISOString();
-  // prioridadHoras: el sitio muestra el número de cotizaciones solo en las que cierran dentro de
-  // esa ventana (son las que se refrescan en cada ejecución; ver sync.refrescarPorCerrar)
-  escribir('compras.enc', { generado, palabrasVetadas: filtro.palabras, prioridadHoras: cfg.ofertasPrioridad.max > 0 ? cfg.ofertasPrioridad.horas : 0, items });
+  escribir('compras.enc', { generado, palabrasVetadas: filtro.palabras, items });
 
   // Cada OC lleva los adjuntos de la Compra Ágil de origen (si se conoce su detalle) y los
   // enlaces para aceptarla o rechazarla y para ver/descargar los adjuntos en Mercado Público
