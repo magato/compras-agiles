@@ -65,7 +65,6 @@
   .card h3 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
   .card h3 a { color: var(--ink); text-decoration: none; }
   .card h3 a:hover { color: var(--brand); text-decoration: underline; }
-  .card h3 .nofertas { color: var(--muted); font-weight: 500; cursor: help; }
   .meta { color: var(--muted); font-size: 13px; }
   .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
   .tag { font-size: 11.5px; padding: 2px 8px; border-radius: 5px; background: var(--bg); color: var(--muted); }
@@ -372,14 +371,15 @@
       <div><b id="total">–</b> <span class="meta">Compras Ágiles abiertas</span></div>
       <div class="meta" id="montoTot"></div>
       <div class="sp"></div>
-      <label class="check" title="Oculta las Compras Ágiles que cierran en menos de 30 minutos (no alcanzaría a cotizar)"><input type="checkbox" id="omitir30"> <span>Omitir las que cierran en &lt; 30 min</span></label>
+      <label class="check" for="omitirMin" title="Oculta las Compras Ágiles que cierran dentro de los próximos minutos elegidos (no alcanzaría a cotizar). Al cambiarlo se recarga la pantalla.">Omitir las que cierren en
+        <select id="omitirMin" style="width:auto">
+          <option value="0">— (no omitir)</option><option value="10">&lt; 10 min</option><option value="15">&lt; 15 min</option><option value="20">&lt; 20 min</option><option value="25">&lt; 25 min</option><option value="30">&lt; 30 min</option>
+        </select></label>
       <select id="orden" style="width:auto" aria-label="Ordenar por">
         <option value="cierre_asc">Cierran antes</option>
         <option value="pub_desc">Más recientes</option>
         <option value="monto_desc">Mayor presupuesto</option>
         <option value="monto_asc">Menor presupuesto</option>
-        <option value="ofertas_desc" title="Solo las próximas en cerrar tienen el número confirmado; el resto va al final">Más cotizaciones (cierran pronto)</option>
-        <option value="ofertas_asc" title="Solo las próximas en cerrar tienen el número confirmado; el resto va al final">Menos cotizaciones (cierran pronto)</option>
       </select>
       <button class="btn" id="csv">Exportar CSV</button>
     </div>
@@ -397,7 +397,6 @@
 <div class="panel">
   <h2>Compras Ágiles Enviadas <span class="sp"></span><button class="btn" id="eImportar" type="button" title="Pega los códigos COT copiados desde tu escritorio de Mercado Público">Importar códigos</button> <button class="btn primary" id="eNueva" type="button">+ Registrar cotización enviada</button></h2>
   <div class="e-tabs" id="eTabs" role="tablist">
-    <button class="e-tab" data-cat="seguidos" role="tab">Procesos seguidos o con oferta pendiente de envío<b id="eN-seguidos">0</b><small class="e-tab-nota">Desde tu escritorio de Mercado Público (extensión)</small></button>
     <button class="e-tab on" data-cat="abiertos" role="tab">Procesos en los que participaste que siguen abiertos<b id="eN-abiertos">0</b><small class="e-tab-nota">Solo las que registras con «Ya coticé» o «Importar códigos»</small></button>
     <button class="e-tab" data-cat="cerrados" role="tab">Procesos en los que participaste ya cerrados<b id="eN-cerrados">0</b><small class="e-tab-nota">Registradas y detectadas al cierre, aún sin proveedor seleccionado</small></button>
     <button class="e-tab" data-cat="resultados" role="tab">Procesos en los que participaste con resultados publicados<b id="eN-resultados">0</b><small class="e-tab-nota">Con proveedor seleccionado, desiertas, canceladas o con OC</small></button>
@@ -414,7 +413,6 @@
     </select>
   </div>
   <div id="eLista"></div>
-  <p class="meta" id="eSync" style="padding:10px 16px 0;margin:0"></p>
   <p class="meta" id="eNota" style="padding:4px 16px 14px;margin:0"></p>
 </div></div></section>
 
@@ -734,7 +732,7 @@ const camposFecha = ['pubDesde', 'pubHasta', 'cierreDesde', 'cierreHasta'];
 function guardarFiltros() {
   const p = {}; for (const c of campos) if (!camposFecha.includes(c)) p[c] = $('#' + c).value;
   p.sector = [...selSectores]; p.sinMonto = $('#sinMonto').checked; p.excluirSalud = excluirSalud; p.excluirVetadas = excluirVetadas;
-  p.omitir30 = $('#omitir30').checked;
+  p.omitirMin = omitirMin();
   almacen.set('ca-filtros', JSON.stringify(p), true);
 }
 function restaurarFiltros() {
@@ -743,10 +741,13 @@ function restaurarFiltros() {
   selSectores = new Set(p.sector || []); $('#sinMonto').checked = p.sinMonto !== false;
   excluirSalud = p.excluirSalud === true; pintarExcluirSalud();
   excluirVetadas = p.excluirVetadas === true; pintarExcluirVetadas();
-  $('#omitir30').checked = p.omitir30 === true;
+  // Antes era una casilla "< 30 min" (omitir30): se respeta lo que había elegido
+  const om = p.omitirMin != null ? String(p.omitirMin) : p.omitir30 === true ? '30' : '0';
+  $('#omitirMin').value = [...$('#omitirMin').options].some((o) => o.value === om) ? om : '0';
   camposFecha.forEach((c) => setFecha(c, '', false));
   if (!$('#orden').value) $('#orden').value = 'cierre_asc';
 }
+const omitirMin = () => Number($('#omitirMin').value) || 0;
 function filtrarCompras() {
   const f = {}; for (const c of campos) f[c] = $('#' + c).value;
   const terminos = norm(f.q).split(/\s+/).filter(Boolean), excluir = norm(f.excluir).split(/\s+/).filter(Boolean);
@@ -755,12 +756,13 @@ function filtrarCompras() {
   const [pa, pb] = rango('pubDesde', 'pubHasta', 'avisoPub'), [ca, cb] = rango('cierreDesde', 'cierreHasta', 'avisoCierre');
   const pD = d(pa), pH = d(pb, true), cD = d(ca), cH = d(cb, true);
   const region = f.region ? Number(f.region) : null, ahora = horaChile();
-  // Límite "ahora + 30 min" en hora de Chile, mismo formato que fechaCierre (AAAA-MM-DDTHH:mm:ss)
-  const limite30 = $('#omitir30').checked
-    ? new Date(Date.now() + 30 * 6e4).toLocaleString('sv-SE', { timeZone: 'America/Santiago' }).replace(' ', 'T') : null;
+  // Límite "ahora + N min" en hora de Chile, mismo formato que fechaCierre (AAAA-MM-DDTHH:mm:ss)
+  const minOmitir = omitirMin();
+  const limiteOmitir = minOmitir
+    ? new Date(Date.now() + minOmitir * 6e4).toLocaleString('sv-SE', { timeZone: 'America/Santiago' }).replace(' ', 'T') : null;
   const out = COMPRAS.filter((c) => {
     if (c.fechaCierre && c.fechaCierre < ahora) return false;
-    if (limite30 && c.fechaCierre && c.fechaCierre < limite30) return false;
+    if (limiteOmitir && c.fechaCierre && c.fechaCierre < limiteOmitir) return false;
     if (excluirSalud && c.sectores.includes('salud')) return false;
     if (excluirVetadas && PALABRAS_VETADAS.length && c.vetada) return false;
     if (selSectores.size && !c.sectores.some((s) => selSectores.has(s))) return false;
@@ -783,16 +785,15 @@ function filtrarCompras() {
     pub_desc: (a, b) => (b.fechaPublicacion || '').localeCompare(a.fechaPublicacion || ''),
     monto_desc: (a, b) => (b.montoCLP ?? -1) - (a.montoCLP ?? -1),
     monto_asc: (a, b) => (a.montoCLP ?? Infinity) - (b.montoCLP ?? Infinity),
-    // Las que no traen el dato de cotizaciones van al final; los empates, por cierre más próximo
-    // Solo cuenta el número real (ver conteoReal); las demás van al final, por cierre más próximo
-    ofertas_desc: (a, b) => (conteoReal(b)?.n ?? -1) - (conteoReal(a)?.n ?? -1) || (a.fechaCierre || '9').localeCompare(b.fechaCierre || '9'),
-    ofertas_asc: (a, b) => (conteoReal(a)?.n ?? Infinity) - (conteoReal(b)?.n ?? Infinity) || (a.fechaCierre || '9').localeCompare(b.fechaCierre || '9'),
   }[f.orden] || ((a, b) => (a.fechaCierre || '9').localeCompare(b.fechaCierre || '9'));
   return out.sort(orden);
 }
 let tC;
 const buscarLuego = () => { clearTimeout(tC); tC = setTimeout(() => { page = 1; buscar(); }, 150); };
-document.querySelectorAll('#filtros input:not(.fecha-txt), #filtros select, #orden, #omitir30').forEach((el) => el.addEventListener('input', buscarLuego));
+document.querySelectorAll('#filtros input:not(.fecha-txt), #filtros select, #orden').forEach((el) => el.addEventListener('input', buscarLuego));
+// "Omitir las que cierren en": guarda la elección y recarga la pantalla (no dispara una actualización de datos)
+const recargarPantalla = () => { guardarFiltros(); location.reload(); };
+$('#omitirMin').addEventListener('change', recargarPantalla);
 document.querySelectorAll('.quick[data-target]').forEach((q) => q.onclick = (e) => {
   const d = e.target.dataset.d; if (d == null) return;
   const [ini, fin] = q.dataset.target === 'pub' ? ['pubDesde', 'pubHasta'] : ['cierreDesde', 'cierreHasta'];
@@ -821,7 +822,7 @@ function activosCompras() {
   if (f('excluir')) it.push({ txt: `Excluye: ${f('excluir')}`, quitar: () => { $('#excluir').value = ''; buscarLuego(); } });
   if (excluirSalud) it.push({ txt: 'Sin Salud', ex: true, quitar: () => { excluirSalud = false; pintarExcluirSalud(); buscarLuego(); } });
   if (excluirVetadas && PALABRAS_VETADAS.length) it.push({ txt: 'Sin palabras vetadas', ex: true, quitar: () => { excluirVetadas = false; pintarExcluirVetadas(); buscarLuego(); } });
-  if ($('#omitir30').checked) it.push({ txt: 'Sin las que cierran en < 30 min', ex: true, quitar: () => { $('#omitir30').checked = false; buscarLuego(); } });
+  if (omitirMin()) it.push({ txt: `Sin las que cierran en < ${omitirMin()} min`, ex: true, quitar: () => { $('#omitirMin').value = '0'; recargarPantalla(); } });
   if (selSectores.size) it.push({ txt: `Sector: ${[...selSectores].map((x) => nombre[x] || x).join(', ')}`, quitar: () => { selSectores.clear(); ddSector.pintar(); buscarLuego(); } });
   if (f('pubDesde') || f('pubHasta')) it.push({ txt: `Publicada ${textoRango(...rango('pubDesde', 'pubHasta', 'avisoPub'))}`, quitar: () => { setFecha('pubDesde', '', false); setFecha('pubHasta', '', false); buscarLuego(); } });
   if (f('cierreDesde') || f('cierreHasta')) it.push({ txt: `Cierra ${textoRango(...rango('cierreDesde', 'cierreHasta', 'avisoCierre'))}`, quitar: () => { setFecha('cierreDesde', '', false); setFecha('cierreHasta', '', false); buscarLuego(); } });
@@ -935,7 +936,7 @@ function buscar() {
   $('#lista').innerHTML = items.length ? items.map((c) => `
     <article class="card">
       <div>
-        <h3>${conteoCotizaciones(c)}<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.nombre)}</a></h3>
+        <h3><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.nombre)}</a></h3>
         <div class="meta">${esc(c.codigo)} · ${esc(c.organismo)}${c.region ? ' · ' + esc(c.region) : ''}</div>
         <div class="tags">
           ${c.sectores.map((s) => `<span class="tag s">${esc(nombreSector[s] || s)}</span>`).join('')}
@@ -968,27 +969,6 @@ function buscar() {
 
 // ═══ Adjuntos ═══
 // La API entrega el nombre de cada adjunto y, a veces, su enlace. Sin enlace, se descargan
-// Conteo de cotizaciones: se muestra SOLO si es un dato real y reciente (confirmado con Mercado
-// Público hace 30 min o menos). Mercado Público no avisa cuando llega una cotización; en cada
-// actualización la plataforma confirma el número de las próximas en cerrar que no son de Salud
-// ni tienen palabras vetadas (ver src/sync.js refrescarPorCerrar). Un número viejo (ej. un 0
-// que en realidad eran 63) es peor que ninguno.
-function haceCuanto(ms) {
-  const m = Math.max(0, Math.round(ms / 60e3));
-  return m < 1 ? 'recién' : `hace ${m} min`;
-}
-function conteoReal(c) {
-  if (c.ofertas == null || !c.ofertasAl) return null;
-  const edad = Date.now() - Date.parse(c.ofertasAl);
-  if (!(edad >= -60e3 && edad <= 30 * 60e3)) return null;
-  return { n: Number(c.ofertas), edad };
-}
-function conteoCotizaciones(c) {
-  const r = conteoReal(c);
-  if (!r) return '';
-  return `<span class="nofertas" title="${r.n} cotizaciones recibidas · confirmado con Mercado Público ${haceCuanto(r.edad)}. Se confirma en cada actualización para las próximas en cerrar (sin Salud ni palabras vetadas).">(${r.n})</span> `;
-}
-
 // desde la página de la Compra Ágil en Mercado Público (la misma donde se cotiza).
 const urlPostular = (cod) => 'https://compra-agil.mercadopublico.cl/resumen-cotizacion/' + encodeURIComponent(cod);
 const nombreDoc = (x) => (typeof x === 'string' ? x : (x && x.nombre) || '');
@@ -1373,56 +1353,9 @@ function pintarEstado(e) {
 // "Actualizar ahora"; al volver los datos con el registro, dejan de estar pendientes.
 let ENVIADAS = [], ENV_META = {}, eCat = 'abiertos', eAbierta = null;
 const PEND_KEY = 'ca-enviadas-pendientes';
+try { localStorage.removeItem('ca-tablero-mp'); } catch {} // dato que guardaba la extensión (ya no se usa)
 const CODIGO_CA = /^\d+-\d+-COT\d{2}$/i;
-const TABS = { seguidos: 'seguidos o con oferta pendiente de envío', abiertos: 'que siguen abiertos', cerrados: 'ya cerrados', resultados: 'con resultados publicados' };
-
-// ─── Tablero del escritorio de Mercado Público (extensión compras-agiles-extension) ───
-// La extensión lee las 4 columnas de proveedor.mercadopublico.cl/escritorio y las entrega aquí.
-// Mercado Público es la fuente de verdad: su columna define la categoría de cada compra, y las
-// que no estaban se registran solas (sin monto) para que GitHub traiga su detalle.
-const TAB_KEY = 'ca-tablero-mp';
-const ETAPA_CAT = { FOLLOWING: 'seguidos', OPEN: 'abiertos', CLOSED: 'cerrados', RESULTS: 'resultados' };
-let TABLERO = null, EXT_VERSION = null;
-try { TABLERO = JSON.parse(localStorage.getItem(TAB_KEY) || 'null'); } catch {}
-const etapasTablero = () => {
-  const m = new Map();
-  if (TABLERO && TABLERO.columnas) for (const [etapa, l] of Object.entries(TABLERO.columnas)) for (const x of l || []) if (ETAPA_CAT[etapa]) m.set(x.codigo, { cat: ETAPA_CAT[etapa], nombre: x.nombre || '' });
-  return m;
-};
-window.addEventListener('message', (e) => {
-  if (e.source !== window || e.origin !== location.origin || !e.data || e.data.__caExt !== 'tablero') return;
-  EXT_VERSION = e.data.version || '?';
-  const d = e.data.datos;
-  if (d && d.columnas && (!TABLERO || d.actualizado !== TABLERO.actualizado)) {
-    TABLERO = d;
-    try { localStorage.setItem(TAB_KEY, JSON.stringify(d)); } catch {}
-    if (typeof ENVIADAS !== 'undefined' && generado) registrarDesdeTablero();
-  }
-  if (typeof buscarEnviadas === 'function' && generado) buscarEnviadas();
-});
-// Las que están en el tablero (menos "seguidos": ahí aún no hay oferta enviada) y no en la plataforma
-function registrarDesdeTablero() {
-  if (!TABLERO) return;
-  const ya = new Set([...ENVIADAS.map((x) => x.codigo), ...leerPend().filter((x) => x.accion !== 'quitar').map((x) => x.codigo)]);
-  const nuevos = [...etapasTablero()].filter(([c, v]) => v.cat !== 'seguidos' && !ya.has(c)).map(([c]) => c);
-  if (!nuevos.length) return;
-  const usuario = almacen.get('ca-usuario') || '', fecha = new Date().toISOString();
-  guardarPend([...leerPend(), ...nuevos.map((codigo) => ({ accion: 'agregar', codigo, monto: null, documento: '', nota: '', usuario, fecha, importada: 'tablero' }))]);
-  enviarPendientes();
-}
-function pintarSync() {
-  const el = $('#eSync');
-  if (!TABLERO) {
-    el.innerHTML = EXT_VERSION
-      ? 'Extensión instalada. Abre tu <a href="https://proveedor.mercadopublico.cl/escritorio" target="_blank" rel="noopener">escritorio en Mercado Público</a> para sincronizar el tablero.'
-      : 'Para que estas pestañas cuadren exactamente con tu escritorio de Mercado Público, instala la extensión <b>compras-agiles-extension</b> y abre tu escritorio.';
-    return;
-  }
-  const n = (e) => (TABLERO.columnas[e] || []).length;
-  const faltan = Object.keys(ETAPA_CAT).filter((e) => TABLERO.totales && TABLERO.totales[e] != null && TABLERO.totales[e] > n(e));
-  el.innerHTML = `🔄 Sincronizado con tu <a href="https://proveedor.mercadopublico.cl/escritorio" target="_blank" rel="noopener">escritorio de Mercado Público</a> el ${fmtFecha(TABLERO.actualizado)}` +
-    (faltan.length ? ` · ⚠️ En pantalla se leyeron menos de las que indica Mercado Público en: ${faltan.map((e) => `${TABS[ETAPA_CAT[e]]} (${n(e)} de ${TABLERO.totales[e]})`).join(', ')}. Baja hasta el final de esas columnas en el escritorio para que carguen todas.` : '');
-}
+const TABS = { abiertos: 'que siguen abiertos', cerrados: 'ya cerrados', resultados: 'con resultados publicados' };
 const leerPend = () => { try { return JSON.parse(localStorage.getItem(PEND_KEY) || '[]') || []; } catch { return []; } };
 const guardarPend = (l) => { try { localStorage.setItem(PEND_KEY, JSON.stringify(l)); } catch {} };
 const urlMiCotizacion = (cod) => `https://compra-agil.mercadopublico.cl/resumen-cotizacion/${encodeURIComponent(cod)}`;
@@ -1466,19 +1399,6 @@ function itemsEnviadas() {
   // "Abiertos" se recalcula con la hora actual (una compra puede haber cerrado desde la publicación)
   const ahora = horaChile();
   for (const s of map.values()) if (s.categoria === 'abiertos' && s.fechaCierre && s.fechaCierre <= ahora) s.categoria = 'cerrados';
-  // El tablero de Mercado Público manda sobre la categoría y agrega las que falten
-  for (const [codigo, t] of etapasTablero()) {
-    let s = map.get(codigo);
-    if (!s) {
-      const c = COMPRAS.find((x) => x.codigo === codigo);
-      s = { codigo, origenes: [], proveedores: [], url: urlFicha(codigo), nombre: t.nombre,
-        ...(c ? { nombre: c.nombre, organismo: c.organismo, region: c.region, montoCLP: c.montoCLP, fechaCierre: c.fechaCierre, fechaPublicacion: c.fechaPublicacion, ofertas: c.ofertas, estado: 'publicada', estadoGlosa: 'Publicada' } : {}) };
-      map.set(codigo, s);
-    } else s = map.get(codigo);
-    if (!s.nombre && t.nombre) s.nombre = t.nombre;
-    s.categoria = t.cat;
-    if (!s.origenes.includes('mp')) s.origenes = [...s.origenes, 'mp'];
-  }
   return [...map.values()];
 }
 
@@ -1510,8 +1430,7 @@ function pintarCuentaEnviadas(todas) {
 
 function buscarEnviadas() {
   const todas = itemsEnviadas();
-  for (const k of ['seguidos', 'abiertos', 'cerrados', 'resultados']) $('#eN-' + k).textContent = todas.filter((x) => x.categoria === k).length;
-  pintarSync();
+  for (const k of ['abiertos', 'cerrados', 'resultados']) $('#eN-' + k).textContent = todas.filter((x) => x.categoria === k).length;
   $('#eN-todas').textContent = todas.length;
   pintarCuentaEnviadas(todas);
   const l = filtrarEnviadas(todas);
@@ -1529,7 +1448,7 @@ function buscarEnviadas() {
 
 function tarjetaEnviada(x) {
   const sel = seleccionado(x);
-  const origen = [x.origenes.includes('manual') && 'Registrada', x.origenes.includes('detectada') && 'Detectada al cierre', x.origenes.includes('oc') && 'Con orden de compra', x.origenes.includes('mp') && 'En tu escritorio MP'].filter(Boolean);
+  const origen = [x.origenes.includes('manual') && 'Registrada', x.origenes.includes('detectada') && 'Detectada al cierre', x.origenes.includes('oc') && 'Con orden de compra'].filter(Boolean);
   const resultado = x.categoria !== 'resultados' ? ''
     : sel ? `<div class="meta" style="margin-top:4px">Seleccionado: <b style="color:${sel.nuestra ? '#5b21b6' : 'var(--ink)'}">${esc(sel.razonSocial)}${sel.nuestra ? ' (tu empresa)' : ''}</b>${sel.total != null ? ' · ' + clp(sel.total) : ''}</div>`
     : x.oc ? `<div class="meta" style="margin-top:4px">Seleccionado: <b style="color:#5b21b6">tu empresa</b> · OC ${esc(x.oc.codigo)}</div>`
@@ -1537,7 +1456,7 @@ function tarjetaEnviada(x) {
   return `
     <article class="card e-card" data-e="${esc(x.codigo)}" tabindex="0" aria-expanded="false">
       <div>
-        <h3>${x.ofertas != null ? `<span class="nofertas" title="Cotizaciones recibidas">(${Number(x.ofertas)})</span> ` : ''}<a href="${esc(x.url || urlFicha(x.codigo))}" target="_blank" rel="noopener">${esc(x.nombre || x.codigo)}</a></h3>
+        <h3><a href="${esc(x.url || urlFicha(x.codigo))}" target="_blank" rel="noopener">${esc(x.nombre || x.codigo)}</a></h3>
         <div class="meta">${esc(x.codigo)}${x.organismo ? ' · ' + esc(x.organismo) : ''}${x.region ? ' · ' + esc(x.region) : ''}</div>
         <div class="tags">
           ${x.estado ? `<span class="est ${claseEstadoCA(x.estado)}">${esc(x.estadoGlosa || x.estado)}</span>` : ''}
@@ -1583,7 +1502,7 @@ function bloqueCompetencia(x) {
   const resumen = (celdas) => `<div class="e-resumen">${celdas.map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join('')}</div>`;
   if (!v.length) {
     return resumen([[n != null ? n : '–', 'cotizaciones recibidas'], [x.nuestroMonto != null ? clp(x.nuestroMonto) : '–', 'tu monto'], [x.montoCLP != null ? clp(x.montoCLP) : '–', 'presupuesto disponible']]) +
-      `<p class="meta" style="margin:0 0 12px">${x.categoria === 'abiertos' || x.categoria === 'seguidos'
+      `<p class="meta" style="margin:0 0 12px">${x.categoria === 'abiertos'
         ? `Mientras el proceso esté abierto, Mercado Público mantiene en reserva los montos de las demás cotizaciones; solo informa cuántas lleva${n != null ? ` (${n} al ${fmtFecha(ENV_META.generado)})` : ''}. Al cerrar aparecerán aquí los proveedores y sus montos.`
         : 'Mercado Público todavía no informa las cotizaciones de este proceso. Se vuelve a consultar cada hora.'}</p>`;
   }
@@ -1935,7 +1854,6 @@ async function abrirApp() {
   $('#quien').textContent = almacen.get('ca-usuario') || '';
   $('#region').innerHTML = '<option value="">Todas</option>' + REGIONES.map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join('');
   restaurarFiltros(); buscar(); buscarOC(); buscarEnviadas(); reintentarPendientesViejos();
-  registrarDesdeTablero(); window.postMessage({ __caExt: 'pedir' }, location.origin);
   const v = location.hash.slice(1);
   if (['ordenes', 'estado', 'enviadas'].includes(v)) document.querySelector(`nav button[data-v="${v}"]`).click();
 }
@@ -1952,10 +1870,10 @@ async function abrirApp() {
     try { if (await hayDatosNuevos()) await recargar('Datos actualizados'); } catch {}
   };
   setInterval(revisarNuevos, 2 * 60e3);
-  // Con "Omitir las que cierran en menos de 30 min" marcado, cada minuto saca del listado las que van entrando en esa ventana
+  // Con "Omitir las que cierren en" elegido, cada minuto saca del listado las que van entrando en esa ventana
   // (solo se vuelve a dibujar si cambió algo, para no cerrar un detalle abierto sin motivo)
   setInterval(() => {
-    if (!LLAVE || document.hidden || !$('#omitir30').checked || !resCompras) return;
+    if (!LLAVE || document.hidden || !omitirMin() || !resCompras) return;
     if (filtrarCompras().length !== resCompras.length) buscar();
   }, 60e3);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) revisarNuevos(); });
