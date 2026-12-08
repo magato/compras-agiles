@@ -865,8 +865,16 @@ function listaDocs(docs, urlMP, textoMP = '📎 Ver y descargar adjuntos en Merc
 
 // ═══ ÓRDENES DE COMPRA ═══
 let ORDENES = [], OC_META = {}, selEstados = new Set(), oPage = 1, resOrdenes = [], soloPend = false;
-const OC_PEND = ['4', '5']; // "por aceptar" (Enviada a proveedor / En proceso)
-const esPend = (o) => OC_PEND.includes(o.codigoEstado);
+// "Por aceptar": códigos 4 (Enviada a proveedor) y 5 (En proceso) de Mercado Público, o un estado cuyo
+// texto diga "Pendiente" o "Enviada a proveedor" (por si la API no trae el código o usa otro).
+// "Pendiente de recepcionar" no cuenta: esa orden ya fue aceptada y solo falta recibirla.
+const OC_PEND = ['4', '5'];
+const esPend = (o) => {
+  if (!o) return false;
+  if (OC_PEND.includes(String(o.codigoEstado))) return true;
+  const e = norm(o.estado || '').trim();
+  return /^(pendiente|enviada a(l)? proveedor|en proceso)\b/.test(e) && !/recep/.test(e);
+};
 // Aceptar o rechazar se hace en Mercado Público (su API no lo permite): se anota en este navegador
 // cuándo abriste la orden para hacerlo, hasta que la actualización traiga el estado nuevo.
 const GESTION_KEY = 'ca-oc-gestion';
@@ -898,7 +906,7 @@ function enlazarGestion(raiz) {
 $('#oSoloPend').onclick = () => { soloPend = !soloPend; oPage = 1; buscarOC(); };
 const oCampos = ['oQ', 'oTipo', 'oFechaTipo', 'oDesde', 'oHasta', 'oMin', 'oMax', 'oComprador', 'oRegion', 'oOrden'];
 const TIPOS_FECHA = { envio: 'Envío', aceptacion: 'Aceptación', creacion: 'Creación' };
-const claseEstado = (c) => ({ '6': 'e-ok', '12': 'e-ok', '4': 'e-pend', '5': 'e-pend', '13': 'e-rec', '14': 'e-rec', '15': 'e-rec', '9': 'e-can' }[c] || '');
+const claseEstado = (o) => esPend(o) ? 'e-pend' : ({ '6': 'e-ok', '12': 'e-ok', '4': 'e-pend', '5': 'e-pend', '13': 'e-rec', '14': 'e-rec', '15': 'e-rec', '9': 'e-can' }[o.codigoEstado] || '');
 const fechaOC = (o) => o.fechaEnvio || o.fechaCreacion || '';
 // Fecha que usan el filtro, el orden y la columna, según lo elegido en "Fecha"
 const fechaSel = (o) => ({ envio: fechaOC(o), aceptacion: o.fechaAceptacion || '', creacion: o.fechaCreacion || '' }[$('#oFechaTipo').value] ?? fechaOC(o));
@@ -1015,8 +1023,8 @@ function buscarOC() {
   pintarEstados(conteo); activosOC();
   $('#oColFecha').textContent = TIPOS_FECHA[$('#oFechaTipo').value] || 'Envío';
   const suma = (arr) => arr.reduce((s, o) => s + (o.total || 0), 0);
-  const ok = res.filter((o) => ['6', '12', '13', '14', '15'].includes(o.codigoEstado));
-  const pend = res.filter((o) => ['4', '5'].includes(o.codigoEstado));
+  const ok = res.filter((o) => !esPend(o) && ['6', '12', '13', '14', '15'].includes(o.codigoEstado));
+  const pend = res.filter(esPend);
   const can = res.filter((o) => o.codigoEstado === '9');
   $('#oKpis').innerHTML = [
     [clp(suma(res)) || '$0', 'Monto total'],
@@ -1033,7 +1041,7 @@ function buscarOC() {
       <td class="nw">${fechaSel(o) ? fmtDia(fechaSel(o)) : '<span class="meta">–</span>'}</td>
       <td><b>${esc(o.codigo)}</b>${o.compraAgil ? ' <span class="tag s">Compra Ágil</span>' : o.tipo ? ` <span class="tag">${esc(o.tipo)}</span>` : ''}<div class="meta">${esc(o.nombre)}</div></td>
       <td class="opc">${esc(o.comprador)}</td>
-      <td><span class="est ${claseEstado(o.codigoEstado)}">${esc(o.estado || '–')}</span>${botonesGestion(o)}</td>
+      <td><span class="est ${claseEstado(o)}">${esc(o.estado || '–')}</span>${botonesGestion(o)}</td>
       <td class="num nw">${clp(o.total) || '–'}</td>
     </tr>`).join('') : `<tr><td colspan="5"><div class="empty">${ORDENES.length ? 'No hay órdenes de compra con estos filtros.' : OC_META.proveedor || OC_META.activo ? 'Todavía no hay órdenes de compra registradas. El historial se descarga de a poco en cada actualización.' : 'El monitor de órdenes de compra no está configurado (secret MP_CODIGO_PROVEEDOR o MP_RUT_PROVEEDOR).'}</div></td></tr>`;
   enlazarGestion($('#oLista'));
@@ -1054,9 +1062,8 @@ function llenarSelectsOC() {
 }
 
 // ═══ Órdenes por aceptar: globo rojo en el botón y avisos de Chrome ═══
-// "Por aceptar" = estados 4 y 5 de Mercado Público (los mismos del indicador "Por aceptar").
-const ESTADOS_PENDIENTES = ['4', '5'];
-const pendientes = () => ORDENES.filter((o) => ESTADOS_PENDIENTES.includes(o.codigoEstado));
+// "Por aceptar" = los mismos del indicador "Por aceptar" (ver esPend).
+const pendientes = () => ORDENES.filter(esPend);
 const TITULO = document.title;
 let cuentaPrevia = null;
 function pintarCuenta() {
