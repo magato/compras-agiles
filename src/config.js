@@ -23,8 +23,9 @@ module.exports = {
   // Regiones cuyo listado se vuelve a descargar en cada ejecución (por turno) para mantener al
   // día el conteo de cotizaciones. 4 → cada región cada ~1 hora. 0 = desactivado (no recomendado).
   ofertasRegionesPorEjecucion: num(env.OFERTAS_REGIONES_POR_EJECUCION, 4),
-  // Las que cierran en las próximas `horas` se refrescan una por una en cada ejecución (hasta
-  // `max` consultas por ejecución, las de conteo más viejo primero). max 0 = desactivado.
+  // En cada ejecución se confirma el número de cotizaciones de las `max` próximas en cerrar
+  // (dentro de las próximas `horas`), 1 consulta cada una. El sitio muestra el número solo en
+  // esas. max 0 = desactivado (el sitio no muestra números).
   ofertasPrioridad: {
     horas: num(env.OFERTAS_PRIORIDAD_HORAS, 6),
     max: num(env.OFERTAS_PRIORIDAD_MAX, 30),

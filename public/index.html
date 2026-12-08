@@ -66,8 +66,6 @@
   .card h3 a { color: var(--ink); text-decoration: none; }
   .card h3 a:hover { color: var(--brand); text-decoration: underline; }
   .card h3 .nofertas { color: var(--muted); font-weight: 500; cursor: help; }
-  .card h3 .nofertas.viejo { color: #b26b00; }
-  .card h3 .nofertas small { font-size: .72em; font-weight: 500; }
   .meta { color: var(--muted); font-size: 13px; }
   .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
   .tag { font-size: 11.5px; padding: 2px 8px; border-radius: 5px; background: var(--bg); color: var(--muted); }
@@ -380,8 +378,8 @@
         <option value="pub_desc">Más recientes</option>
         <option value="monto_desc">Mayor presupuesto</option>
         <option value="monto_asc">Menor presupuesto</option>
-        <option value="ofertas_desc">Más cotizaciones</option>
-        <option value="ofertas_asc">Menos cotizaciones</option>
+        <option value="ofertas_desc" title="Solo las próximas en cerrar tienen el número confirmado; el resto va al final">Más cotizaciones (cierran pronto)</option>
+        <option value="ofertas_asc" title="Solo las próximas en cerrar tienen el número confirmado; el resto va al final">Menos cotizaciones (cierran pronto)</option>
       </select>
       <button class="btn" id="csv">Exportar CSV</button>
     </div>
@@ -786,8 +784,9 @@ function filtrarCompras() {
     monto_desc: (a, b) => (b.montoCLP ?? -1) - (a.montoCLP ?? -1),
     monto_asc: (a, b) => (a.montoCLP ?? Infinity) - (b.montoCLP ?? Infinity),
     // Las que no traen el dato de cotizaciones van al final; los empates, por cierre más próximo
-    ofertas_desc: (a, b) => (b.ofertas ?? -1) - (a.ofertas ?? -1) || (a.fechaCierre || '9').localeCompare(b.fechaCierre || '9'),
-    ofertas_asc: (a, b) => (a.ofertas ?? Infinity) - (b.ofertas ?? Infinity) || (a.fechaCierre || '9').localeCompare(b.fechaCierre || '9'),
+    // Solo cuenta el número real (ver conteoReal); las demás van al final, por cierre más próximo
+    ofertas_desc: (a, b) => (conteoReal(b)?.n ?? -1) - (conteoReal(a)?.n ?? -1) || (a.fechaCierre || '9').localeCompare(b.fechaCierre || '9'),
+    ofertas_asc: (a, b) => (conteoReal(a)?.n ?? Infinity) - (conteoReal(b)?.n ?? Infinity) || (a.fechaCierre || '9').localeCompare(b.fechaCierre || '9'),
   }[f.orden] || ((a, b) => (a.fechaCierre || '9').localeCompare(b.fechaCierre || '9'));
   return out.sort(orden);
 }
@@ -969,25 +968,28 @@ function buscar() {
 
 // ═══ Adjuntos ═══
 // La API entrega el nombre de cada adjunto y, a veces, su enlace. Sin enlace, se descargan
-// Conteo de cotizaciones de una compra abierta, con su antigüedad. Mercado Público no avisa
-// cuando llega una cotización, así que el número se refresca por turnos (~cada hora): si el
-// dato tiene más de 2 horas (o no se sabe cuándo se tomó) se marca para no confiar en un 0 viejo.
+// Conteo de cotizaciones: se muestra SOLO si es un dato real y reciente. Mercado Público no
+// avisa cuando llega una cotización; en cada actualización la plataforma confirma el número de
+// las próximas en cerrar (ver src/sync.js refrescarPorCerrar). Si la compra no cierra dentro de
+// PRIORIDAD_HORAS o el dato tiene más de 30 min, no se muestra número: un número viejo (ej. un
+// 0 que en realidad eran 63) es peor que ninguno.
+var PRIORIDAD_HORAS = 6;
 function haceCuanto(ms) {
   const m = Math.max(0, Math.round(ms / 60e3));
-  if (m < 60) return `hace ${m} min`;
-  const h = Math.round(m / 60);
-  return h < 48 ? `hace ${h} h` : `hace ${Math.round(h / 24)} días`;
+  return m < 1 ? 'recién' : `hace ${m} min`;
+}
+function conteoReal(c) {
+  if (c.ofertas == null || !c.ofertasAl || !c.fechaCierre || !(PRIORIDAD_HORAS > 0)) return null;
+  const edad = Date.now() - Date.parse(c.ofertasAl);
+  if (!(edad >= -60e3 && edad <= 30 * 60e3)) return null;
+  const limite = new Date(Date.now() + PRIORIDAD_HORAS * 3600e3).toLocaleString('sv-SE', { timeZone: 'America/Santiago' }).replace(' ', 'T');
+  if (c.fechaCierre > limite) return null;
+  return { n: Number(c.ofertas), edad };
 }
 function conteoCotizaciones(c) {
-  if (c.ofertas == null) return '';
-  const n = Number(c.ofertas);
-  const t = c.ofertasAl ? Date.parse(c.ofertasAl) : NaN;
-  const edad = isNaN(t) ? null : Date.now() - t;
-  if (edad != null && edad <= 2 * 3600e3) {
-    return `<span class="nofertas" title="${n} cotizaciones recibidas · dato de Mercado Público ${haceCuanto(edad)}">(${n})</span> `;
-  }
-  const cuando = edad == null ? 'de fecha desconocida' : haceCuanto(edad);
-  return `<span class="nofertas viejo" title="Conteo ${cuando}: es probable que haya más cotizaciones. Revísalo en Mercado Público antes de decidir.">(${n}<small> · ${edad == null ? '?' : haceCuanto(edad)}</small>)</span> `;
+  const r = conteoReal(c);
+  if (!r) return '';
+  return `<span class="nofertas" title="${r.n} cotizaciones recibidas · confirmado con Mercado Público ${haceCuanto(r.edad)}. Solo se muestra en las próximas en cerrar, que se confirman en cada actualización.">(${r.n})</span> `;
 }
 
 // desde la página de la Compra Ágil en Mercado Público (la misma donde se cotiza).
@@ -1836,6 +1838,7 @@ async function cargarTodo() {
   ENVIADAS = en ? en.items || [] : []; ENV_META = { generado: en ? en.generado : null, deteccion: !!(en && en.deteccion) };
   COMPRAS = c.items;
   PALABRAS_VETADAS = c.palabrasVetadas || []; pintarExcluirVetadas();
+  if (c.prioridadHoras != null) PRIORIDAD_HORAS = Number(c.prioridadHoras);
   ORDENES = o ? o.items : []; OC_META = o ? { proveedor: o.proveedor, historial: o.historial } : {};
   if (e) OC_META.activo = e.ocActivo;
   generado = e ? e.generado : c.generado;

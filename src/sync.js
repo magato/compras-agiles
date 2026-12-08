@@ -191,14 +191,16 @@ async function refrescarOfertas() {
   return ok;
 }
 
-// Las Compras Ágiles que cierran en las próximas horas son en las que se decide si postular:
-// su conteo se pide en cada ejecución con el detalle (1 consulta por compra), primero las de
-// conteo más viejo. Tiene tope por ejecución y se frena si hoy ya se usó el 80% del límite
-// diario de la API, para no arriesgar los avisos de órdenes de compra.
+// Las Compras Ágiles que cierran pronto son en las que se decide si postular: en cada ejecución
+// (también la rápida del botón) se pide el detalle de las próximas en cerrar (1 consulta por
+// compra, hasta `max`), en orden de cierre. La API no permite ordenar ni filtrar el listado por
+// fecha de cierre, por eso va una por una. El sitio muestra el número SOLO en estas, y solo si se
+// confirmó hace 30 min o menos. Se frena si hoy ya se usó el 80% del límite diario de la API,
+// para no arriesgar los avisos de órdenes de compra (entonces el sitio no muestra números).
 async function refrescarPorCerrar(rapida, inicio) {
   const db = store.db;
   const { horas } = cfg.ofertasPrioridad;
-  const max = rapida ? Math.min(15, cfg.ofertasPrioridad.max) : cfg.ofertasPrioridad.max;
+  const { max } = cfg.ofertasPrioridad;
   if (max <= 0 || horas <= 0) return 0;
   const dia = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' });
   const usadas = (((db.consumo || {})[dia] || {}).total || 0) + api.consumoEjecucion().total;
@@ -210,7 +212,7 @@ async function refrescarPorCerrar(rapida, inicio) {
   const hasta = horaChileApi(Date.now() + horas * 3600e3);
   const lista = Object.values(db.compras)
     .filter((c) => c.fechaCierre && c.fechaCierre > ahora && c.fechaCierre <= hasta && !(c.ofertasAl && c.ofertasAl >= inicio)) // no las ya refrescadas en esta ejecución
-    .sort((a, b) => (a.ofertasAl || '').localeCompare(b.ofertasAl || '') || a.fechaCierre.localeCompare(b.fechaCierre))
+    .sort((a, b) => a.fechaCierre.localeCompare(b.fechaCierre))
     .slice(0, max);
   let ok = 0;
   await Promise.allSettled(lista.map(async (c) => {
@@ -286,7 +288,7 @@ async function sincronizar({ forzarCompleta = false, rapida = false } = {}) {
     estado.mensaje = `Listo: ${Object.keys(db.compras).length} Compras Ágiles abiertas en la base.` +
       (estado.tipo === 'incremental' ? ` ${estado.cambios || 0} cambios desde la ejecución anterior.` : '') +
       (estado.refrescadas ? ` Conteo de cotizaciones refrescado en ${estado.refrescadas} región(es).` : '') +
-      (estado.porCerrar ? ` ${estado.porCerrar} que cierran en las próximas ${cfg.ofertasPrioridad.horas} h con su conteo al día.` : '');
+      (estado.porCerrar ? ` Cotizaciones confirmadas en las ${estado.porCerrar} próximas en cerrar.` : '');
   } catch (e) {
     estado.mensaje = e.codigo === 'tiempo'
       ? `Actualización parcial (${Object.keys(db.compras).length} Compras Ágiles en la base); lo pendiente sigue en la próxima ejecución.`
