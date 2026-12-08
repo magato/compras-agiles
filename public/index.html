@@ -397,6 +397,7 @@
 <div class="panel">
   <h2>Compras Ágiles Enviadas <span class="sp"></span><button class="btn" id="eImportar" type="button" title="Pega los códigos COT copiados desde tu escritorio de Mercado Público">Importar códigos</button> <button class="btn primary" id="eNueva" type="button">+ Registrar cotización enviada</button></h2>
   <div class="e-tabs" id="eTabs" role="tablist">
+    <button class="e-tab" data-cat="seguidos" role="tab">Procesos seguidos o con oferta pendiente de envío<b id="eN-seguidos">0</b><small class="e-tab-nota">Desde tu escritorio de Mercado Público (extensión)</small></button>
     <button class="e-tab on" data-cat="abiertos" role="tab">Procesos en los que participaste que siguen abiertos<b id="eN-abiertos">0</b><small class="e-tab-nota">Solo las que registras con «Ya coticé» o «Importar códigos»</small></button>
     <button class="e-tab" data-cat="cerrados" role="tab">Procesos en los que participaste ya cerrados<b id="eN-cerrados">0</b><small class="e-tab-nota">Registradas y detectadas al cierre, aún sin proveedor seleccionado</small></button>
     <button class="e-tab" data-cat="resultados" role="tab">Procesos en los que participaste con resultados publicados<b id="eN-resultados">0</b><small class="e-tab-nota">Con proveedor seleccionado, desiertas, canceladas o con OC</small></button>
@@ -413,6 +414,7 @@
     </select>
   </div>
   <div id="eLista"></div>
+  <p class="meta" id="eSync" style="padding:10px 16px 0;margin:0"></p>
   <p class="meta" id="eNota" style="padding:4px 16px 14px;margin:0"></p>
 </div></div></section>
 
@@ -1350,7 +1352,55 @@ function pintarEstado(e) {
 let ENVIADAS = [], ENV_META = {}, eCat = 'abiertos', eAbierta = null;
 const PEND_KEY = 'ca-enviadas-pendientes';
 const CODIGO_CA = /^\d+-\d+-COT\d{2}$/i;
-const TABS = { abiertos: 'que siguen abiertos', cerrados: 'ya cerrados', resultados: 'con resultados publicados' };
+const TABS = { seguidos: 'seguidos o con oferta pendiente de envío', abiertos: 'que siguen abiertos', cerrados: 'ya cerrados', resultados: 'con resultados publicados' };
+
+// ─── Tablero del escritorio de Mercado Público (extensión compras-agiles-extension) ───
+// La extensión lee las 4 columnas de proveedor.mercadopublico.cl/escritorio y las entrega aquí.
+// Mercado Público es la fuente de verdad: su columna define la categoría de cada compra, y las
+// que no estaban se registran solas (sin monto) para que GitHub traiga su detalle.
+const TAB_KEY = 'ca-tablero-mp';
+const ETAPA_CAT = { FOLLOWING: 'seguidos', OPEN: 'abiertos', CLOSED: 'cerrados', RESULTS: 'resultados' };
+let TABLERO = null, EXT_VERSION = null;
+try { TABLERO = JSON.parse(localStorage.getItem(TAB_KEY) || 'null'); } catch {}
+const etapasTablero = () => {
+  const m = new Map();
+  if (TABLERO && TABLERO.columnas) for (const [etapa, l] of Object.entries(TABLERO.columnas)) for (const x of l || []) if (ETAPA_CAT[etapa]) m.set(x.codigo, { cat: ETAPA_CAT[etapa], nombre: x.nombre || '' });
+  return m;
+};
+window.addEventListener('message', (e) => {
+  if (e.source !== window || e.origin !== location.origin || !e.data || e.data.__caExt !== 'tablero') return;
+  EXT_VERSION = e.data.version || '?';
+  const d = e.data.datos;
+  if (d && d.columnas && (!TABLERO || d.actualizado !== TABLERO.actualizado)) {
+    TABLERO = d;
+    try { localStorage.setItem(TAB_KEY, JSON.stringify(d)); } catch {}
+    if (typeof ENVIADAS !== 'undefined' && generado) registrarDesdeTablero();
+  }
+  if (typeof buscarEnviadas === 'function' && generado) buscarEnviadas();
+});
+// Las que están en el tablero (menos "seguidos": ahí aún no hay oferta enviada) y no en la plataforma
+function registrarDesdeTablero() {
+  if (!TABLERO) return;
+  const ya = new Set([...ENVIADAS.map((x) => x.codigo), ...leerPend().filter((x) => x.accion !== 'quitar').map((x) => x.codigo)]);
+  const nuevos = [...etapasTablero()].filter(([c, v]) => v.cat !== 'seguidos' && !ya.has(c)).map(([c]) => c);
+  if (!nuevos.length) return;
+  const usuario = almacen.get('ca-usuario') || '', fecha = new Date().toISOString();
+  guardarPend([...leerPend(), ...nuevos.map((codigo) => ({ accion: 'agregar', codigo, monto: null, documento: '', nota: '', usuario, fecha, importada: 'tablero' }))]);
+  enviarPendientes();
+}
+function pintarSync() {
+  const el = $('#eSync');
+  if (!TABLERO) {
+    el.innerHTML = EXT_VERSION
+      ? 'Extensión instalada. Abre tu <a href="https://proveedor.mercadopublico.cl/escritorio" target="_blank" rel="noopener">escritorio en Mercado Público</a> para sincronizar el tablero.'
+      : 'Para que estas pestañas cuadren exactamente con tu escritorio de Mercado Público, instala la extensión <b>compras-agiles-extension</b> y abre tu escritorio.';
+    return;
+  }
+  const n = (e) => (TABLERO.columnas[e] || []).length;
+  const faltan = Object.keys(ETAPA_CAT).filter((e) => TABLERO.totales && TABLERO.totales[e] != null && TABLERO.totales[e] > n(e));
+  el.innerHTML = `🔄 Sincronizado con tu <a href="https://proveedor.mercadopublico.cl/escritorio" target="_blank" rel="noopener">escritorio de Mercado Público</a> el ${fmtFecha(TABLERO.actualizado)}` +
+    (faltan.length ? ` · ⚠️ En pantalla se leyeron menos de las que indica Mercado Público en: ${faltan.map((e) => `${TABS[ETAPA_CAT[e]]} (${n(e)} de ${TABLERO.totales[e]})`).join(', ')}. Baja hasta el final de esas columnas en el escritorio para que carguen todas.` : '');
+}
 const leerPend = () => { try { return JSON.parse(localStorage.getItem(PEND_KEY) || '[]') || []; } catch { return []; } };
 const guardarPend = (l) => { try { localStorage.setItem(PEND_KEY, JSON.stringify(l)); } catch {} };
 const urlMiCotizacion = (cod) => `https://compra-agil.mercadopublico.cl/resumen-cotizacion/${encodeURIComponent(cod)}`;
@@ -1394,6 +1444,19 @@ function itemsEnviadas() {
   // "Abiertos" se recalcula con la hora actual (una compra puede haber cerrado desde la publicación)
   const ahora = horaChile();
   for (const s of map.values()) if (s.categoria === 'abiertos' && s.fechaCierre && s.fechaCierre <= ahora) s.categoria = 'cerrados';
+  // El tablero de Mercado Público manda sobre la categoría y agrega las que falten
+  for (const [codigo, t] of etapasTablero()) {
+    let s = map.get(codigo);
+    if (!s) {
+      const c = COMPRAS.find((x) => x.codigo === codigo);
+      s = { codigo, origenes: [], proveedores: [], url: urlFicha(codigo), nombre: t.nombre,
+        ...(c ? { nombre: c.nombre, organismo: c.organismo, region: c.region, montoCLP: c.montoCLP, fechaCierre: c.fechaCierre, fechaPublicacion: c.fechaPublicacion, ofertas: c.ofertas, estado: 'publicada', estadoGlosa: 'Publicada' } : {}) };
+      map.set(codigo, s);
+    } else s = map.get(codigo);
+    if (!s.nombre && t.nombre) s.nombre = t.nombre;
+    s.categoria = t.cat;
+    if (!s.origenes.includes('mp')) s.origenes = [...s.origenes, 'mp'];
+  }
   return [...map.values()];
 }
 
@@ -1425,7 +1488,8 @@ function pintarCuentaEnviadas(todas) {
 
 function buscarEnviadas() {
   const todas = itemsEnviadas();
-  for (const k of ['abiertos', 'cerrados', 'resultados']) $('#eN-' + k).textContent = todas.filter((x) => x.categoria === k).length;
+  for (const k of ['seguidos', 'abiertos', 'cerrados', 'resultados']) $('#eN-' + k).textContent = todas.filter((x) => x.categoria === k).length;
+  pintarSync();
   $('#eN-todas').textContent = todas.length;
   pintarCuentaEnviadas(todas);
   const l = filtrarEnviadas(todas);
@@ -1443,7 +1507,7 @@ function buscarEnviadas() {
 
 function tarjetaEnviada(x) {
   const sel = seleccionado(x);
-  const origen = [x.origenes.includes('manual') && 'Registrada', x.origenes.includes('detectada') && 'Detectada al cierre', x.origenes.includes('oc') && 'Con orden de compra'].filter(Boolean);
+  const origen = [x.origenes.includes('manual') && 'Registrada', x.origenes.includes('detectada') && 'Detectada al cierre', x.origenes.includes('oc') && 'Con orden de compra', x.origenes.includes('mp') && 'En tu escritorio MP'].filter(Boolean);
   const resultado = x.categoria !== 'resultados' ? ''
     : sel ? `<div class="meta" style="margin-top:4px">Seleccionado: <b style="color:${sel.nuestra ? '#5b21b6' : 'var(--ink)'}">${esc(sel.razonSocial)}${sel.nuestra ? ' (tu empresa)' : ''}</b>${sel.total != null ? ' · ' + clp(sel.total) : ''}</div>`
     : x.oc ? `<div class="meta" style="margin-top:4px">Seleccionado: <b style="color:#5b21b6">tu empresa</b> · OC ${esc(x.oc.codigo)}</div>`
@@ -1497,7 +1561,7 @@ function bloqueCompetencia(x) {
   const resumen = (celdas) => `<div class="e-resumen">${celdas.map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join('')}</div>`;
   if (!v.length) {
     return resumen([[n != null ? n : '–', 'cotizaciones recibidas'], [x.nuestroMonto != null ? clp(x.nuestroMonto) : '–', 'tu monto'], [x.montoCLP != null ? clp(x.montoCLP) : '–', 'presupuesto disponible']]) +
-      `<p class="meta" style="margin:0 0 12px">${x.categoria === 'abiertos'
+      `<p class="meta" style="margin:0 0 12px">${x.categoria === 'abiertos' || x.categoria === 'seguidos'
         ? `Mientras el proceso esté abierto, Mercado Público mantiene en reserva los montos de las demás cotizaciones; solo informa cuántas lleva${n != null ? ` (${n} al ${fmtFecha(ENV_META.generado)})` : ''}. Al cerrar aparecerán aquí los proveedores y sus montos.`
         : 'Mercado Público todavía no informa las cotizaciones de este proceso. Se vuelve a consultar cada hora.'}</p>`;
   }
@@ -1849,6 +1913,7 @@ async function abrirApp() {
   $('#quien').textContent = almacen.get('ca-usuario') || '';
   $('#region').innerHTML = '<option value="">Todas</option>' + REGIONES.map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join('');
   restaurarFiltros(); buscar(); buscarOC(); buscarEnviadas(); reintentarPendientesViejos();
+  registrarDesdeTablero(); window.postMessage({ __caExt: 'pedir' }, location.origin);
   const v = location.hash.slice(1);
   if (['ordenes', 'estado', 'enviadas'].includes(v)) document.querySelector(`nav button[data-v="${v}"]`).click();
 }
