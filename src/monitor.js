@@ -160,7 +160,7 @@ async function recientes(codigo) {
     oc.intentos++;
     // Si ningún canal funcionó, se reintenta en la próxima ejecución (hasta 5 veces)
     oc.aviso = res.some((r) => r.ok) ? 'enviada' : 'error';
-    oc.detalleAviso = res.map((r) => `${r.canal}: ${r.ok ? 'ok' : r.error || r.omitido}`).join(' · ');
+    oc.detalleAviso = res.map((r) => `${r.canal}: ${r.ok ? (r.error ? `parcial (${r.error})` : 'ok') : r.error || r.omitido}`).join(' · ');
     console.log(`[oc] Nueva OC ${cod} → ${oc.detalleAviso}`);
   }
   db.ocInicializado = true;

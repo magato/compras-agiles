@@ -33,19 +33,37 @@ async function email(asunto, texto, html) {
 
 const paraWhatsApp = (t) => String(t).replace(/\$\s*(?=\d)/g, 'CLP ');
 
+// Solo los últimos 4 dígitos en logs y en el detalle del aviso (el repo y sus logs son públicos).
+const ocultar = (phone) => '…' + String(phone).replace(/\D/g, '').slice(-4);
+
+async function whatsappA({ phone, apikey }, textoWA) {
+  const url = `https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent(phone)}&apikey=${encodeURIComponent(apikey)}&text=${encodeURIComponent(textoWA)}`;
+  const r = await fetch(url, { signal: AbortSignal.timeout(30000) });
+  const body = await r.text();
+  if (!r.ok || /error|invalid|not (allowed|activated)/i.test(body.slice(0, 500))) throw new Error(`CallMeBot ${r.status}: ${body.replace(/<[^>]+>/g, ' ').trim().slice(0, 200)}`);
+}
+
 async function whatsapp(texto) {
   if (!cfg.callmebot.length) return { canal: 'whatsapp', omitido: 'sin configurar' };
-  if (cfg.dryRun) { console.log(`[dry-run whatsapp → ${cfg.callmebot.map((x) => x.phone)}]\n${paraWhatsApp(texto)}`); return { canal: 'whatsapp', ok: true, dryRun: true }; }
+  if (cfg.dryRun) { console.log(`[dry-run whatsapp → ${cfg.callmebot.map((x) => ocultar(x.phone))}]\n${paraWhatsApp(texto)}`); return { canal: 'whatsapp', ok: true, dryRun: true }; }
   // CallMeBot interpreta "$" + número como un código y borra ambos ("$139.218" llegaba como "39.218").
   // Por eso en WhatsApp los montos van como "CLP 139.218" (solo se cambia el "$" que va antes de un número).
   const textoWA = paraWhatsApp(texto);
-  for (const { phone, apikey } of cfg.callmebot) {
-    const url = `https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent(phone)}&apikey=${encodeURIComponent(apikey)}&text=${encodeURIComponent(textoWA)}`;
-    const r = await fetch(url, { signal: AbortSignal.timeout(30000) });
-    const body = await r.text();
-    if (!r.ok || /error|invalid|not (allowed|activated)/i.test(body.slice(0, 500))) throw new Error(`CallMeBot ${r.status}: ${body.replace(/<[^>]+>/g, ' ').trim().slice(0, 200)}`);
+  // Se intenta cada número por separado: si uno falla, los demás igual reciben el aviso.
+  const fallos = [];
+  let enviados = 0;
+  for (const destino of cfg.callmebot) {
+    try {
+      await whatsappA(destino, textoWA);
+      enviados++;
+    } catch (e) {
+      console.error(`[whatsapp ${ocultar(destino.phone)}] ${e.message}`);
+      fallos.push(`${ocultar(destino.phone)}: ${e.message}`);
+    }
   }
-  return { canal: 'whatsapp', ok: true };
+  if (!enviados) throw new Error(fallos.join(' | '));
+  if (fallos.length) return { canal: 'whatsapp', ok: true, error: `enviado a ${enviados}/${cfg.callmebot.length}; falló ${fallos.join(' | ')}` };
+  return { canal: 'whatsapp', ok: true, enviados };
 }
 
 async function telegram(texto) {
