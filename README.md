@@ -64,7 +64,7 @@ socio:Otra-Clave-Distinta-99
 1. Agrega a tus contactos el número del bot que indica https://www.callmebot.com/blog/free-api-whatsapp-messages/.
 2. Envíale por WhatsApp el mensaje: `I allow callmebot to send me messages`.
 3. El bot te responde con tu **APIKEY**.
-4. Crea el secret `CALLMEBOT` con el valor `+569XXXXXXXX:APIKEY`. Si quieres avisar a varias personas, cada una debe activar su propia APIKEY. Pon una por línea.
+4. Crea el secret `CALLMEBOT` con el valor `+569XXXXXXXX:APIKEY`. Si quieres avisar a varias personas, cada una debe activar su propia APIKEY. Pon una por línea (`+569XXXXXXXX:APIKEY`). Cada número se intenta por separado: si uno falla, los demás igual reciben el aviso.
 
 > CallMeBot es un servicio gratuito para uso personal: solo envía mensajes al número que lo activó. A veces se demora unos segundos o se cae. Por eso conviene activar también el email.
 
