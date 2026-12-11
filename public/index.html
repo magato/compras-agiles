@@ -71,6 +71,8 @@ try { if (sessionStorage.getItem('ca-llave') || localStorage.getItem('ca-llave')
   .card h3 a { color: var(--ink); text-decoration: none; }
   .card h3 a:hover { color: var(--brand); text-decoration: underline; }
   .meta { color: var(--muted); font-size: 13px; }
+  .meta.plazo { margin-top: 2px; }
+  .meta.plazo b { color: var(--ink); }
   .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
   .tag { font-size: 11.5px; padding: 2px 8px; border-radius: 5px; background: var(--bg); color: var(--muted); }
   .tag.s { background: var(--brand-soft); color: var(--brand); }
@@ -854,6 +856,7 @@ function buscar() {
       <div>
         <h3>${tagOfertas(c)}<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.nombre)}</a></h3>
         <div class="meta">${esc(c.codigo)} · ${esc(c.organismo)}${c.region ? ' · ' + esc(c.region) : ''}</div>
+        ${c.det ? `<div class="meta plazo">🚚 Plazo de entrega: ${c.plazoDias != null ? `<b>${esc(c.plazoDias)} día${c.plazoDias == 1 ? '' : 's'}</b>` : 'no informado'}</div>` : ''}
         <div class="tags">
           ${c.sectores.map((s) => `<span class="tag s">${esc(nombreSector[s] || s)}</span>`).join('')}
           ${c.convocatoria === 2 ? '<span class="tag l2" title="El primer llamado no tuvo suficientes ofertas">Segundo llamado</span>' : ''}

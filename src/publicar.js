@@ -62,6 +62,7 @@ function publicar() {
       ofertas: c.ofertas, ofertasAl: c.ofertasAl,
       texto: d ? `${d.descripcion.slice(0, 300)} ${d.productos.map((p) => p.nombre).join(' ')}`.trim() : '',
       det: !!d,
+      plazoDias: d && d.entrega ? d.entrega.plazoDias : null,
       ...(vetada ? { vetada } : {}),
     });
     if (d) escribir(path.join('detalle', archivo(c.codigo)), d);
