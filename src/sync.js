@@ -193,7 +193,10 @@ async function enriquecer() {
     .slice(0, Math.min(cupo, cfg.detallePorEjecucion));
   if (!pendientes.length) return;
   estado.mensaje = `Descargando detalle de ${pendientes.length} compras para clasificarlas mejor…`;
-  await Promise.allSettled(pendientes.map((c) => cargarDetalle(c.codigo).then(() => db.detallesHoy.n++)));
+  // De a 10 en paralelo, para no saturar la API de Mercado Público
+  for (let i = 0; i < pendientes.length; i += 10) {
+    await Promise.allSettled(pendientes.slice(i, i + 10).map((c) => cargarDetalle(c.codigo).then(() => db.detallesHoy.n++)));
+  }
 }
 
 // rapida = actualización pedida desde el botón de la plataforma: solo los cambios recientes,
