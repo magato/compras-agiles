@@ -855,8 +855,9 @@ function buscar() {
     <article class="card">
       <div>
         <h3>${tagOfertas(c)}<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.nombre)}</a></h3>
-        <div class="meta">${esc(c.codigo)} · ${esc(c.organismo)}${c.region ? ' · ' + esc(c.region) : ''}</div>
+        <div class="meta">${esc(c.codigo)}</div>
         ${c.det ? `<div class="meta plazo">🚚 Plazo de entrega: ${c.plazoDias != null ? `<b>${esc(c.plazoDias)} día${c.plazoDias == 1 ? '' : 's'}</b>` : 'no informado'}</div>` : ''}
+        <div class="meta">${esc(c.organismo)}${c.region ? ' · ' + esc(c.region) : ''}</div>
         <div class="tags">
           ${c.sectores.map((s) => `<span class="tag s">${esc(nombreSector[s] || s)}</span>`).join('')}
           ${c.convocatoria === 2 ? '<span class="tag l2" title="El primer llamado no tuvo suficientes ofertas">Segundo llamado</span>' : ''}
