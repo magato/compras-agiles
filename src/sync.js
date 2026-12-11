@@ -187,9 +187,10 @@ async function enriquecer() {
   if (db.detallesHoy.fecha !== hoy) db.detallesHoy = { fecha: hoy, n: 0 };
   const cupo = cfg.detalleMaxDia - db.detallesHoy.n;
   if (cupo <= 0) return;
-  // Primero las más recientes
-  const pendientes = Object.values(db.compras).filter((c) => !c.detalle)
-    .sort((a, b) => (b.fechaPublicacion || '').localeCompare(a.fechaPublicacion || ''))
+  // Primero las que cierran antes (el orden por defecto de la plataforma), sin las ya cerradas
+  const ahora = new Date().toLocaleString('sv-SE', { timeZone: 'America/Santiago' }).replace(' ', 'T');
+  const pendientes = Object.values(db.compras).filter((c) => !c.detalle && !(c.fechaCierre && c.fechaCierre < ahora))
+    .sort((a, b) => (a.fechaCierre || '9').localeCompare(b.fechaCierre || '9'))
     .slice(0, Math.min(cupo, cfg.detallePorEjecucion));
   if (!pendientes.length) return;
   estado.mensaje = `Descargando detalle de ${pendientes.length} compras para clasificarlas mejor…`;
