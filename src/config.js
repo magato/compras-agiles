@@ -18,8 +18,8 @@ module.exports = {
     v2Concurrencia: num(env.MP2_CONCURRENCIA, 6),
     v2PausaMs: num(env.MP2_PAUSA_MS, 400),
   },
-  detalleMaxDia: num(env.DETALLE_MAX_DIA, 5000),
-  detallePorEjecucion: num(env.DETALLE_POR_EJECUCION, 500),
+  detalleMaxDia: num(env.DETALLE_MAX_DIA, 10000),
+  detallePorEjecucion: num(env.DETALLE_POR_EJECUCION, 1000),
   // Cada cuántos minutos se vuelve a descargar el listado de TODAS las Compras Ágiles abiertas
   // para renovar el número de cotizaciones recibidas (la descarga completa diaria se adelanta).
   // Cuesta ~1 consulta por cada 50 abiertas. Con 0 se vuelve a la descarga completa una vez al día.
