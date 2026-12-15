@@ -9,6 +9,7 @@ const api = require('./mp');
 const store = require('./store');
 const cfg = require('./config');
 const { clasificar } = require('./sectores');
+const { crearFiltro } = require('./exclusiones');
 
 const REGIONES = {
   15: 'Arica y Parinacota', 1: 'Tarapacá', 2: 'Antofagasta', 3: 'Atacama', 4: 'Coquimbo',
@@ -66,6 +67,7 @@ function normalizar(it, previo) {
     documentos: (it.documentos || []).length,
     url: urlFicha(it.codigo),
     detalle: previo ? previo.detalle : null,
+    detalleFallos: (previo && previo.detalleFallos) || 0,
   };
   c.sectores = clasificar({
     nombre: c.nombre, organismo: c.organismo,
@@ -181,27 +183,56 @@ async function cargarDetalle(codigo) {
   return detalle;
 }
 
-async function enriquecer() {
+// Consultas que todavía pueden usar los detalles hoy (hora de Chile) sin tocar la reserva
+function cupoApi() {
+  const dia = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' });
+  const previas = ((store.db.consumo || {})[dia] || {}).total || 0;
+  return cfg.limiteDiario - cfg.reservaDiaria - previas - api.consumoEjecucion().total;
+}
+
+// Orden de descarga: primero las que no tienen palabras vetadas (las que se ven en el sitio) y,
+// dentro de cada grupo, las que cierran antes. Las que ya fallaron 3 veces van al final, para
+// que no ocupen siempre el cupo de las demás.
+function ordenarPendientes(compras) {
+  const filtro = crearFiltro(cfg.excluirPalabras);
+  return compras
+    .map((c) => ({ c, f: c.detalleFallos || 0, v: filtro.excluye(c) ? 1 : 0 }))
+    .sort((a, b) => (a.f >= 3) - (b.f >= 3) || a.v - b.v || a.f - b.f
+      || (a.c.fechaCierre || '9').localeCompare(b.c.fechaCierre || '9'))
+    .map((x) => x.c);
+}
+
+async function enriquecer(maximo) {
   const db = store.db;
   const hoy = new Date().toISOString().slice(0, 10);
   if (db.detallesHoy.fecha !== hoy) db.detallesHoy = { fecha: hoy, n: 0 };
-  const cupo = cfg.detalleMaxDia - db.detallesHoy.n;
+  const cupo = Math.min(cfg.detalleMaxDia - db.detallesHoy.n, cupoApi());
   if (cupo <= 0) return;
-  // Primero las que cierran antes (el orden por defecto de la plataforma), sin las ya cerradas
+  // Sin las ya cerradas
   const ahora = new Date().toLocaleString('sv-SE', { timeZone: 'America/Santiago' }).replace(' ', 'T');
-  const pendientes = Object.values(db.compras).filter((c) => !c.detalle && !(c.fechaCierre && c.fechaCierre < ahora))
-    .sort((a, b) => (a.fechaCierre || '9').localeCompare(b.fechaCierre || '9'))
-    .slice(0, Math.min(cupo, cfg.detallePorEjecucion));
+  const pendientes = ordenarPendientes(Object.values(db.compras).filter((c) => !c.detalle && !(c.fechaCierre && c.fechaCierre < ahora)))
+    .slice(0, Math.min(cupo, maximo));
   if (!pendientes.length) return;
   estado.mensaje = `Descargando detalle de ${pendientes.length} compras para clasificarlas mejor…`;
   // De a 10 en paralelo, para no saturar la API de Mercado Público
   for (let i = 0; i < pendientes.length; i += 10) {
-    await Promise.allSettled(pendientes.slice(i, i + 10).map((c) => cargarDetalle(c.codigo).then(() => db.detallesHoy.n++)));
+    await Promise.allSettled(pendientes.slice(i, i + 10).map(async (c) => {
+      try {
+        const d = await cargarDetalle(c.codigo);
+        db.detallesHoy.n++;
+        if (d) delete c.detalleFallos; else c.detalleFallos = (c.detalleFallos || 0) + 1;
+      } catch (e) {
+        // Si se acabó el tiempo de la ejecución no es culpa de la compra: no cuenta como falla
+        if (e.codigo !== 'tiempo') c.detalleFallos = (c.detalleFallos || 0) + 1;
+      }
+    }));
   }
 }
 
 // rapida = actualización pedida desde el botón de la plataforma: solo los cambios recientes,
-// sin la descarga completa diaria ni detalles, para que termine en 1 a 3 minutos.
+// sin la descarga completa diaria y con pocos detalles (cfg.detallePorRapida), para que termine
+// en pocos minutos. Como casi todas las ejecuciones son rápidas, si no bajaran ninguno la mayoría
+// de las compras quedaría sin plazo de entrega.
 async function sincronizar({ forzarCompleta = false, rapida = false } = {}) {
   if (estado.corriendo) return estado;
   estado.corriendo = true;
@@ -221,7 +252,7 @@ async function sincronizar({ forzarCompleta = false, rapida = false } = {}) {
     }
     db.ultimaSync = new Date().toISOString();
     store.save(true);
-    if (!rapida) await enriquecer();
+    await enriquecer(rapida ? cfg.detallePorRapida : cfg.detallePorEjecucion);
     estado.mensaje = `Listo: ${Object.keys(db.compras).length} Compras Ágiles abiertas en la base.` +
       (estado.tipo === 'incremental' ? ` ${estado.cambios || 0} cambios desde la ejecución anterior.` : '');
   } catch (e) {

@@ -20,6 +20,10 @@ module.exports = {
   },
   detalleMaxDia: num(env.DETALLE_MAX_DIA, 10000),
   detallePorEjecucion: num(env.DETALLE_POR_EJECUCION, 1000),
+  // Detalles por actualización rápida (casi todas las ejecuciones lo son). Con 0 no se descargan.
+  detallePorRapida: num(env.DETALLE_POR_RAPIDA, 50),
+  // Consultas diarias que los detalles nunca usan: quedan para el listado y las órdenes de compra
+  reservaDiaria: num(env.RESERVA_DIARIA_API, 1500),
   // Cada cuántos minutos se vuelve a descargar el listado de TODAS las Compras Ágiles abiertas
   // para renovar el número de cotizaciones recibidas (la descarga completa diaria se adelanta).
   // Cuesta ~1 consulta por cada 50 abiertas. Con 0 se vuelve a la descarga completa una vez al día.

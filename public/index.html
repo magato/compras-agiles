@@ -433,7 +433,7 @@ try { if (sessionStorage.getItem('ca-llave') || localStorage.getItem('ca-llave')
   <div class="meta" style="padding:0 18px 18px">
     <p>El sitio se actualiza solo cada 15 minutos mediante GitHub Actions; GitHub puede atrasar algunas ejecuciones.
     Cuando un organismo le emite a tu empresa una orden de compra de Compra Ágil, el aviso llega por los canales activos.</p>
-    <p>El botón <b>Actualizar ahora</b> busca en el momento las Compras Ágiles y órdenes de compra nuevas; tarda entre 1 y 3 minutos y el listado se recarga solo al terminar. Con el sitio abierto, los datos nuevos de las actualizaciones automáticas también aparecen solos (se revisa cada 2 minutos).</p>
+    <p>El botón <b>Actualizar ahora</b> busca en el momento las Compras Ágiles y órdenes de compra nuevas; tarda entre 2 y 5 minutos y el listado se recarga solo al terminar. Con el sitio abierto, los datos nuevos de las actualizaciones automáticas también aparecen solos (se revisa cada 2 minutos).</p>
     <p>Para enviar un <b>mensaje de prueba</b>: en GitHub, pestaña <i>Actions</i> → <i>Actualizar Compras Ágiles</i> → <i>Run workflow</i>.</p>
     <p>Los datos del sitio están cifrados: solo se pueden leer después de ingresar con un usuario y clave válidos.</p>
   </div>
@@ -857,7 +857,7 @@ function buscar() {
         <h3>${tagOfertas(c)}<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.nombre)}</a></h3>
         <div class="meta">${esc(c.codigo)}</div>
         <div class="meta">${esc(c.organismo)}${c.region ? ' · ' + esc(c.region) : ''}</div>
-        ${c.det ? `<div class="meta plazo">🚚 Plazo de entrega: ${c.plazoDias != null ? `<b>${esc(c.plazoDias)} día${c.plazoDias == 1 ? '' : 's'}</b>` : 'no informado'}</div>` : ''}
+        <div class="meta plazo">🚚 Plazo de entrega: ${!c.det ? '<span title="El plazo viene en el detalle de la compra, que se descarga de a poco">pendiente de descargar</span>' : c.plazoDias != null ? `<b>${esc(c.plazoDias)} día${c.plazoDias == 1 ? '' : 's'}</b>` : 'no informado'}</div>
         <div class="tags">
           ${c.sectores.map((s) => `<span class="tag s">${esc(nombreSector[s] || s)}</span>`).join('')}
           ${c.convocatoria === 2 ? '<span class="tag l2" title="El primer llamado no tuvo suficientes ofertas">Segundo llamado</span>' : ''}
@@ -924,7 +924,7 @@ function gestionarOC(codigo, accion) {
   buscarOC();
 }
 function refrescarEstadoOC() {
-  if (DISPARO) { actualizarAhora(); toast('Consultando el estado de las órdenes por aceptar (1 a 3 minutos)…'); return; }
+  if (DISPARO) { actualizarAhora(); toast('Consultando el estado de las órdenes por aceptar (2 a 5 minutos)…'); return; }
   const l = linkGitHub(); if (l) window.open(l, '_blank', 'noopener');
   toast('Para actualizar ya, presiona “Run workflow” en GitHub. Si no, el estado se actualiza solo en la próxima ejecución.');
 }
