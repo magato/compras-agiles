@@ -36,7 +36,7 @@ try { if (sessionStorage.getItem('ca-llave') || localStorage.getItem('ca-llave')
   button.btn:hover, a.btn:hover { border-color: #c8cdc6; }
   button.primary, a.btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
   button.primary:hover, a.btn.primary:hover { background: #095a31; }
-  main { display: grid; grid-template-columns: 300px 1fr; gap: 20px; padding: 20px 24px; max-width: 1400px; margin: 0 auto; }
+  main { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; padding: 20px 24px; max-width: 1400px; margin: 0 auto; }
   .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
   /* Se fija a la misma altura en que parte (encabezado + 20 px), así no se mueve al empezar el scroll */
   aside.panel { padding: 16px; align-self: start; position: sticky; top: calc(var(--alto-header, 63px) + 20px); max-height: calc(100vh - var(--alto-header, 63px) - 40px); overflow: auto; }
@@ -55,9 +55,10 @@ try { if (sessionStorage.getItem('ca-llave') || localStorage.getItem('ca-llave')
   .f > label.check { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 13px; }
   .dates { display: grid; grid-template-columns: 44px 1fr; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
   .check { display: flex; align-items: center; gap: 6px; font-size: 13px; margin-top: 6px; color: var(--muted); }
-  /* Barra de resumen: todo en una sola línea. Ningún elemento se parte; si falta
-     ancho, solo se recorta (con …) el texto de la casilla; el texto completo queda en el title. */
-  .summary { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); flex-wrap: nowrap; }
+  /* Barra de resumen: en una línea cuando cabe. Ningún elemento se parte por dentro; si falta
+     ancho, los elementos completos bajan a una segunda línea (antes ensanchaban la página y
+     aparecía scroll horizontal, dejando la lista visible al lado del encabezado fijo). */
+  .summary { display: flex; align-items: center; gap: 8px 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
   .summary > * { white-space: nowrap; flex-shrink: 0; }
   .summary b { font-size: 18px; }
   .summary .sp { flex: 1 1 0; min-width: 0; }
@@ -65,9 +66,9 @@ try { if (sessionStorage.getItem('ca-llave') || localStorage.getItem('ca-llave')
   .summary .check > span { overflow: hidden; text-overflow: ellipsis; }
   .summary select { padding-right: 4px; }
   @media (max-width: 860px) { .summary { flex-wrap: wrap; } .summary > * { white-space: normal; } }
-  .card { display: grid; grid-template-columns: 1fr auto; gap: 16px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
   .card:hover { background: #fafbf9; }
-  .card h3 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+  .card h3 { margin: 0 0 4px; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
   .card h3 a { color: var(--ink); text-decoration: none; }
   .card h3 a:hover { color: var(--brand); text-decoration: underline; }
   .meta { color: var(--muted); font-size: 13px; }
