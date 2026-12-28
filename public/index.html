@@ -827,7 +827,7 @@ function textoCompartir(c) {
 }
 async function compartirCompra(c) {
   if (!c) return;
-  const texto = textoCompartir(c), url = c.url;
+  const texto = textoCompartir(c), url = urlPostular(c.codigo);
   // En el celular: menú nativo de compartir (WhatsApp, Telegram, correo...). En el computador: WhatsApp directo.
   const movil = window.matchMedia('(pointer: coarse)').matches;
   if (movil && navigator.share) {

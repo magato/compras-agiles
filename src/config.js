@@ -51,7 +51,7 @@ module.exports = {
   urlGestionOC: env.OC_URL_GESTION || 'https://www.mercadopublico.cl/PurchaseOrder/Modules/PO/DetailsPurchaseOrder.aspx?codigoOC={codigo}',
   // Página de la Compra Ágil para cotizar ("postular") y descargar sus adjuntos
   urlPostular: env.CA_URL_POSTULAR || 'https://compra-agil.mercadopublico.cl/resumen-cotizacion/{codigo}',
-  urlFicha: env.CA_URL_FICHA || 'https://buscador.mercadopublico.cl/ficha?code={codigo}',
+  urlFicha: env.CA_URL_FICHA || 'https://compra-agil.mercadopublico.cl/resumen-cotizacion/{codigo}',
   mail: {
     host: env.SMTP_HOST || (env.SMTP_USER && /@gmail\.com$/i.test(env.SMTP_USER) ? 'smtp.gmail.com' : ''),
     port: num(env.SMTP_PORT, 465),
