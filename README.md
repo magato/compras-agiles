@@ -131,7 +131,7 @@ A partir de ese momento se actualiza solo cada 15 minutos. Puedes agregar un lin
 | `RENOVAR_OFERTAS_MIN` | Cada cuántos minutos se renueva el **número de cotizaciones** de todas las Compras Ágiles abiertas (por defecto 30). Cuesta ~1 consulta por cada 50 abiertas (~110 por renovación con ~5.000 abiertas, ~5.300 al día cada 30 min). Con `60` gasta la mitad; con `0` se renueva solo una vez al día |
 | `OC_URL_GESTION` | Página donde se acepta o rechaza una OC (por defecto, las órdenes de compra del proveedor en Mercado Público) |
 | `CA_URL_POSTULAR` | Página para cotizar y descargar adjuntos de una Compra Ágil (`{codigo}` se reemplaza) |
-| `CA_URL_FICHA` | Cambiar el formato del link a la ficha de cada Compra Ágil (`{codigo}` se reemplaza; por defecto `https://compra-agil.mercadopublico.cl/resumen-cotizacion/{codigo}`) |
+| `CA_URL_FICHA` | Cambiar el formato del link a la ficha de cada Compra Ágil (`{codigo}` se reemplaza; por defecto `https://buscador.mercadopublico.cl/ficha?code={codigo}`) |
 
 Para cambiar la frecuencia, edita la línea `cron` de `.github/workflows/actualizar.yml`.
 
