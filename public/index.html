@@ -240,6 +240,7 @@ try { if (sessionStorage.getItem('ca-llave') || localStorage.getItem('ca-llave')
   /* Órdenes por aceptar: botones Aceptar / Rechazar y adjuntos */
   .oc-acc { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; align-items: center; }
   button.btn.mini { padding: 3px 10px; font-size: 12px; font-weight: 600; }
+  a.btn.mini { padding: 3px 10px; font-size: 12px; font-weight: 600; }
   button.btn.mini.ok { background: var(--brand); border-color: var(--brand); color: #fff; }
   button.btn.mini.no { color: var(--danger); border-color: #f1c2bd; background: #fff; }
   .oc-gest { font-size: 12px; color: var(--warn); margin-top: 4px; }
@@ -1069,7 +1070,7 @@ function buscarOC() {
   $('#oLista').innerHTML = items.length ? items.map((o) => `
     <tr class="fila" data-cod="${esc(o.codigo)}">
       <td class="nw">${fechaSel(o) ? fmtDia(fechaSel(o)) : '<span class="meta">–</span>'}</td>
-      <td><b>${esc(o.codigo)}</b>${o.compraAgil ? ' <span class="tag s">Compra Ágil</span>' : o.tipo ? ` <span class="tag">${esc(o.tipo)}</span>` : ''}<div class="meta">${esc(o.nombre)}</div></td>
+      <td><b>${esc(o.codigo)}</b>${o.compraAgil ? ' <span class="tag s">Compra Ágil</span>' : o.tipo ? ` <span class="tag">${esc(o.tipo)}</span>` : ''}<div class="meta">${esc(o.nombre)}</div><div class="oc-acc"><a class="btn mini" href="${esc(o.url)}" target="_blank" rel="noopener">Detalle de Órden de Compra</a></div></td>
       <td class="opc">${esc(o.comprador)}</td>
       <td><span class="est ${claseEstado(o)}">${esc(o.estado || '–')}</span>${botonesGestion(o)}</td>
       <td class="num nw">${clp(o.total) || '–'}</td>
