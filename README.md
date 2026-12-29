@@ -129,7 +129,7 @@ A partir de ese momento se actualiza solo cada 15 minutos. Puedes agregar un lin
 | `DIAS_HISTORIAL_OC` | Cuántos días hacia atrás guardar en la sección Órdenes de compra (por defecto 365) |
 | `EXCLUIR_PALABRAS` | Palabras del botón **Excluir palabras vetadas** de la sección Compras Ágiles, separadas por coma (sin importar mayúsculas ni acentos). Si no la creas, se usa la lista de `src/exclusiones.js`. Con el valor `-` el botón desaparece |
 | `RENOVAR_OFERTAS_MIN` | Cada cuántos minutos se renueva el **número de cotizaciones** de todas las Compras Ágiles abiertas (por defecto 30). Cuesta ~1 consulta por cada 50 abiertas (~110 por renovación con ~5.000 abiertas, ~5.300 al día cada 30 min). Con `60` gasta la mitad; con `0` se renueva solo una vez al día |
-| `OC_URL_GESTION` | Página donde se acepta o rechaza una OC (`{codigo}` se reemplaza). Por defecto, la ficha de la OC en Mercado Público |
+| `OC_URL_GESTION` | Página donde se acepta o rechaza una OC (por defecto, las órdenes de compra del proveedor en Mercado Público) |
 | `CA_URL_POSTULAR` | Página para cotizar y descargar adjuntos de una Compra Ágil (`{codigo}` se reemplaza) |
 | `CA_URL_FICHA` | Cambiar el formato del link a la ficha de cada Compra Ágil (`{codigo}` se reemplaza; por defecto `https://compra-agil.mercadopublico.cl/resumen-cotizacion/{codigo}`) |
 

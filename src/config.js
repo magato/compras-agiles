@@ -46,9 +46,8 @@ module.exports = {
   } : null,
   // Palabras que marcan una Compra Ágil para el botón "Excluir palabras vetadas" (ver src/exclusiones.js)
   excluirPalabras: require('./exclusiones').leerPalabras(env.EXCLUIR_PALABRAS),
-  // Página de Mercado Público donde se acepta o rechaza una OC ({codigo} se reemplaza).
-  // Por defecto, la ficha de la OC: con la sesión iniciada como proveedor ahí están los botones.
-  urlGestionOC: env.OC_URL_GESTION || 'https://www.mercadopublico.cl/PurchaseOrder/Modules/PO/DetailsPurchaseOrder.aspx?codigoOC={codigo}',
+  // Página de órdenes de compra del proveedor donde se acepta o rechaza una OC.
+  urlGestionOC: env.OC_URL_GESTION || 'https://www.mercadopublico.cl/PurchaseOrder/Modules/PO/SearchPurchaseOrderProveedor.aspx',
   // Página de la Compra Ágil para cotizar ("postular") y descargar sus adjuntos
   urlPostular: env.CA_URL_POSTULAR || 'https://compra-agil.mercadopublico.cl/resumen-cotizacion/{codigo}',
   urlFicha: env.CA_URL_FICHA || 'https://compra-agil.mercadopublico.cl/resumen-cotizacion/{codigo}',
